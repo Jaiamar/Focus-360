@@ -1,0 +1,470 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:go_router/go_router.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+import 'app/controller.dart';
+import 'data/database.dart';
+import 'services/reminders.dart';
+import 'ui/theme.dart';
+import 'ui/onboarding.dart';
+import 'ui/today.dart';
+import 'ui/habits.dart';
+import 'ui/focus.dart';
+import 'ui/progress.dart';
+import 'ui/more.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  tzdata.initializeTimeZones();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Roboto',
+    ], await rootBundle.loadString('assets/fonts/LICENSE.txt'));
+  });
+  runApp(const Bootstrap());
+}
+
+class Bootstrap extends StatefulWidget {
+  const Bootstrap({super.key});
+  @override
+  State<Bootstrap> createState() => _BootstrapState();
+}
+
+class _BootstrapState extends State<Bootstrap> {
+  AppController? controller;
+  String? error;
+  AppDatabase? db;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    setState(() => error = null);
+    try {
+      await db?.close();
+      db = AppDatabase();
+      final c = AppController(db!);
+      await c.load();
+      if (!c.data.onboarded) {
+        try {
+          final local = await FlutterTimezone.getLocalTimezone();
+          tz.getLocation(local.identifier);
+          c.data.zone = local.identifier;
+        } catch (_) {
+          c.data.zone = 'Asia/Kolkata';
+        }
+      }
+      if (mounted) setState(() => controller = c);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error =
+              'Your local data could not be opened. Nothing has been deleted. Close other copies of the app and retry.',
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (controller != null) {
+      return ProviderScope(
+        overrides: [controllerProvider.overrideWithValue(controller!)],
+        child: const Focus30App(),
+      );
+    }
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(Brightness.light),
+      home: Scaffold(
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: error == null
+                ? const CircularProgressIndicator()
+                : Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.storage_outlined, size: 40),
+                        const SizedBox(height: 20),
+                        Text(error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: load,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class Focus30App extends ConsumerStatefulWidget {
+  const Focus30App({super.key});
+  @override
+  ConsumerState<Focus30App> createState() => _Focus30AppState();
+}
+
+class _Focus30AppState extends ConsumerState<Focus30App>
+    with WidgetsBindingObserver {
+  late final GoRouter router;
+  Timer? midnightCheck;
+  String? lastDay;
+  String? reminderSignature;
+  late final AppController c;
+  @override
+  void initState() {
+    super.initState();
+    c = ref.read(controllerProvider);
+    WidgetsBinding.instance.addObserver(this);
+    router = GoRouter(
+      initialLocation: '/today',
+      routes: [
+        GoRoute(path: '/', redirect: (_, _) => '/today'),
+        GoRoute(
+          path: '/:section',
+          builder: (context, state) => ListenableBuilder(
+            listenable: c,
+            builder: (_, _) => AppShell(
+              c: c,
+              section: state.pathParameters['section'] ?? 'today',
+            ),
+          ),
+        ),
+      ],
+    );
+    c.addListener(scheduleReminders);
+    midnightCheck = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => refresh(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => refresh());
+  }
+
+  void scheduleReminders() {
+    if (c.busy) return;
+    final signature =
+        '${c.data.reminders}/${c.data.quietStart}/${c.data.quietEnd}/${c.data.habits.map((h) => '${h.id}:${h.minute}:${h.reminder}:${h.until}').join(',')}';
+    if (reminderSignature == signature) return;
+    reminderSignature = signature;
+    reminders.reconcile(c.data, c.clock()).catchError((_) {
+      reminderSignature = null;
+    });
+  }
+
+  Future<void> refresh() async {
+    if (!c.data.onboarded || c.busy) return;
+    final day = c.today;
+    if (day != lastDay) {
+      lastDay = day;
+      try {
+        await c.ensureDates();
+        c.refreshDisplay();
+      } catch (_) {
+        lastDay = null;
+      }
+    }
+    scheduleReminders();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      reminderSignature = null;
+      refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    c.removeListener(scheduleReminders);
+    midnightCheck?.cancel();
+    router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: c,
+    builder: (_, _) => MaterialApp.router(
+      title: 'FOCUS 360',
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(Brightness.light),
+      darkTheme: appTheme(Brightness.dark),
+      themeMode: switch (c.data.theme) {
+        'dark' => ThemeMode.dark,
+        'light' => ThemeMode.light,
+        _ => ThemeMode.system,
+      },
+      routerConfig: router,
+    ),
+  );
+}
+
+const destinations = [
+  ('Today', Icons.grid_view_rounded, 'today'),
+  ('Habits', Icons.check_circle_outline_rounded, 'habits'),
+  ('Focus', Icons.timelapse_rounded, 'focus'),
+  ('Progress', Icons.bar_chart_rounded, 'progress'),
+  ('More', Icons.tune_rounded, 'more'),
+];
+
+class AppShell extends StatelessWidget {
+  const AppShell({required this.c, required this.section, super.key});
+  final AppController c;
+  final String section;
+  @override
+  Widget build(BuildContext context) {
+    if (!c.data.onboarded || c.data.userName.trim().isEmpty) {
+      return Onboarding(c: c);
+    }
+    final index = destinations.indexWhere((d) => d.$3 == section),
+        selected = index < 0 ? 0 : index;
+    final page = switch (selected) {
+      0 => TodayPage(c: c),
+      1 => HabitsPage(c: c),
+      2 => FocusPage(c: c),
+      3 => ProgressPage(c: c),
+      _ => MorePage(c: c),
+    };
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    return Scaffold(
+      body: SafeArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide)
+              Container(
+                width: 230,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border(
+                    right: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 32,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      brand(context),
+                      const SizedBox(height: 56),
+                      const Padding(
+                        padding: EdgeInsets.only(left: 16, bottom: 18),
+                        child: Text(
+                          'YOUR PRACTICE',
+                          style: TextStyle(
+                            fontSize: 10,
+                            letterSpacing: 2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      for (var i = 0; i < destinations.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            selected: selected == i,
+                            selectedTileColor: Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: .1),
+                            leading: Icon(destinations[i].$2, size: 21),
+                            title: Text(
+                              destinations[i].$1,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            onTap: () => context.go('/${destinations[i].$3}'),
+                          ),
+                        ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: .06),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.eco_outlined,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Grow at your pace.',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Small steps. A little more intention. Every day.',
+                              style: TextStyle(fontSize: 12, height: 1.7),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.lock_outline, size: 12),
+                          SizedBox(width: 6),
+                          Text(
+                            'LOCAL & PRIVATE',
+                            style: TextStyle(fontSize: 9, letterSpacing: 1.5),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Column(
+                children: [
+                  if (!wide)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 16, 14, 12),
+                      child: Row(
+                        children: [
+                          brand(context),
+                          const Spacer(),
+                          IconButton(
+                            tooltip: 'Settings',
+                            onPressed: () => context.go('/more'),
+                            icon: const Icon(Icons.settings_outlined),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (c.busy) const LinearProgressIndicator(minHeight: 2),
+                  if (c.data.timer != null && selected != 2)
+                    Material(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      child: InkWell(
+                        onTap: () => context.go('/focus'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.timelapse, size: 18),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  '${c.data.timer!.label} · ${c.data.timer!.review ? 'Ready to review' : 'Session in progress'}',
+                                ),
+                              ),
+                              const Text('Open →'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      key: PageStorageKey(section),
+                      padding: EdgeInsets.fromLTRB(
+                        wide ? 44 : 20,
+                        wide ? 42 : 20,
+                        wide ? 44 : 20,
+                        40,
+                      ),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1140),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              page,
+                              const SizedBox(height: 32),
+                              Center(
+                                child: Text(
+                                  'Developed by Amar & Preethika',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    letterSpacing: .5,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant
+                                        .withValues(alpha: .8),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: selected,
+              onDestinationSelected: (i) =>
+                  context.go('/${destinations[i].$3}'),
+              destinations: destinations
+                  .map(
+                    (d) => NavigationDestination(icon: Icon(d.$2), label: d.$1),
+                  )
+                  .toList(),
+            ),
+    );
+  }
+
+  Widget brand(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(
+        Icons.track_changes_rounded,
+        color: Theme.of(context).colorScheme.primary,
+        size: 30,
+      ),
+      const SizedBox(width: 10),
+      const Text(
+        'FOCUS 360',
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: 18,
+          letterSpacing: 2,
+        ),
+      ),
+    ],
+  );
+}

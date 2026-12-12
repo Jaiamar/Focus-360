@@ -1,1 +1,85 @@
-# Focus-360
+# FOCUS 360
+
+An Android-first Flutter routine tracker based on `Focus30_App_Development_Documentation.md`, with customizable routines and progress sharing for an exact date range or start date plus duration.
+
+## Use the app
+
+1. Enter your name and see Amar’s welcome message. Choose a challenge name, start date, and timezone. The challenge has no end date.
+2. Keep, edit, or deselect the 16 default habits, or add your own.
+3. On **Today**, tap the circle beside any habit to mark it complete without entering a time or count. Completed habits move below unfinished ones. Tap a habit row to enter minutes, counts, times or notes, excuse it, or review a past date.
+4. In **Habits**, edit goals, schedules, weekdays and order, or delete a habit and its history. Changes apply today or tomorrow; existing logged goals remain intact unless you deliberately delete a habit.
+5. In **Progress**, select a single day, 7/30 days, challenge, or custom range. The page shows completed, missed, pending, upcoming and excused counts, a habit summary, and expandable daily entries. For a single date, use the same From and To date. For a duration, choose the start and enter the number of calendar days. Future dates, including a custom end date, show scheduled habits as Upcoming and do not lower the completion rate.
+6. Tap **Share progress** to preview and open the device share sheet. **Save PDF**, **Export CSV**, and **Copy report** include every scheduled habit, its status, goal and recorded value in the selected range. Progress reports exclude private notes, journal content and ratings; the full JSON backup includes those private records.
+
+Also included: an editable name in Settings, a recoverable focus timer, reading library with session pages, private reflection drafts and optional ratings, light/dark/system themes, streaks, optional mobile reminders, and validated full JSON backup/restore.
+
+A quiet footer throughout the app credits its creators: **Developed by Amar & Preethika**.
+
+## Run and build
+
+Developed with Flutter 3.38.4 / Dart 3.10.3. Keep `pubspec.lock`: newer dependency combinations are not necessarily compatible with this SDK.
+
+```powershell
+flutter pub get
+flutter run
+flutter build apk --release
+```
+
+APK: `build/app/outputs/flutter-apk/app-release.apk`. This is a **development distribution signed with the local debug key**, including the optimized release-mode APK. The internal application ID and database filename still use `focus30` so installing this update keeps existing data. Configure a permanent package ID and secure release signing before Play Store distribution. No Play Store upload has been performed.
+
+```powershell
+flutter build web --no-web-resources-cdn
+python -m http.server 5300 --bind 127.0.0.1 --directory build/web
+```
+
+Open `http://127.0.0.1:5300`. Fonts, rendering resources, SQLite WASM and the database worker are bundled. Web storage is browser/origin-specific; clearing site data deletes it. Native Android is the primary offline target. Background reminders are mobile-only.
+
+## Verify
+
+```powershell
+flutter analyze --no-pub
+flutter test --no-pub
+```
+
+On Windows, native SQLite tests can use an installed SQLite DLL:
+
+```powershell
+$env:FOCUS30_SQLITE_LIBRARY = 'C:\Python314\DLLs\sqlite3.dll'
+flutter test --no-pub
+```
+
+The variable is test-only; the Android app bundles SQLite. Tests cover inclusive dates, fixed timezones, weighted scoring, excuses, historical revisions, timer recovery and duplicate saves, atomic reading updates, failed-restore rollback, backup validation, report privacy, CSV formula protection, quiet hours, mobile navigation, large-text forms, responsive rendering and PDF generation. Rendering tests use isolated fixtures and write screenshots into `build/screenshots/`.
+
+## Architecture
+
+- `lib/domain/`: typed models, calendar rules, status, streaks and reports.
+- `lib/data/`: Drift/SQLite schema, incremental transactional persistence and backup validation.
+- `lib/app/controller.dart`: serialized state mutations; save failures retain prior state.
+- `lib/ui/`: five primary screens and their editors.
+- `lib/services/`: user-initiated sharing/export and optional mobile reminders.
+- `test/`: domain, repository, widget and rendering checks.
+- `tool/`: reproducible icon generation and web database worker source.
+
+SQLite uses separate habit, occurrence, session, book, reflection and settings tables. Primary keys, unique habit/date keys, foreign keys, indexes and transactions protect relationships. Typed entity payloads store occurrence snapshots and metadata; this is a compact schema rather than the specification's fully normalized table-per-concept design. Only changed records are written. A new schema version requires an explicit migration; failures never trigger an automatic wipe.
+
+Rebuild generated assets when their sources change:
+
+```powershell
+dart run build_runner build --force-jit
+dart compile js -O2 tool/drift_worker.dart -o web/drift_worker.dart.js
+dart run tool/generate_brand_assets.dart
+```
+
+`--force-jit` avoids a build_runner AOT/build-hooks incompatibility in this Dart SDK. SQLite WASM matches sqlite3 2.9.4. Drift is pinned to 2.31.0 and image to 4.5.4 for this toolchain. Font license: `assets/fonts/LICENSE.txt`.
+
+## Privacy and remaining release work
+
+- No account, backend, analytics, ads or automatic progress uploads. Data is local and **not separately encrypted by the app**. Full JSON backups are readable and explicitly include private reflections.
+- Android cloud backup/device transfer of app data is excluded. Debug builds include Flutter's development network permission; verify the final release manifest for distribution.
+- Reminders are optional, inexact and respect cross-midnight quiet hours. Up to seven days / 60 alerts are scheduled, refreshed on open/resume. Device power restrictions may delay delivery. Timer state survives restart, but there is no background timer-completion alarm.
+- The browser build compiles; live browser inspection was not performed because browser access was declined. Rendering checks exercise Flutter screens without browser network access.
+- iOS/Windows project scaffolding is included, but those native builds and OS-specific share/notification flows have not been verified. Physical-device accessibility, force-stop/reboot reminder delivery, five-year performance and signed store release acceptance remain release checks.
+- This version uses 24-hour schedules and Monday-first calendars. Per-challenge timezone changes, configurable week start, localization, standalone manual book-session/reread workflows, session date reassignment, focus-rating trend charts and the deferred-final-report grace banner remain follow-up items from the longer specification. Journal ratings are saved and editable but are not medical or productivity scores.
+- There is no cloud sync, app lock, widget or automatic app blocking. Native sharing uses the user's installed share targets; the user chooses the recipient.
+
+Official references: [Flutter architecture](https://docs.flutter.dev/app-architecture/guide), [Drift web setup](https://drift.simonbinder.eu/platforms/web/), [share_plus](https://pub.dev/packages/share_plus), [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications), [file_picker](https://pub.dev/packages/file_picker).
