@@ -403,26 +403,7 @@ class AppShell extends StatelessWidget {
                         alignment: Alignment.topCenter,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 1140),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              page,
-                              const SizedBox(height: 32),
-                              Center(
-                                child: Text(
-                                  'Developed by Amar & Preethika',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    letterSpacing: .5,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant
-                                        .withValues(alpha: .8),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          child: page,
                         ),
                       ),
                     ),

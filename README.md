@@ -13,8 +13,6 @@ An Android-first Flutter routine tracker based on `Focus30_App_Development_Docum
 
 Also included: an editable name in Settings, a recoverable focus timer, reading library with session pages, private reflection drafts and optional ratings, light/dark/system themes, streaks, optional mobile reminders, and validated full JSON backup/restore.
 
-A quiet footer throughout the app credits its creators: **Developed by Amar & Preethika**.
-
 ## Run and build
 
 Developed with Flutter 3.38.4 / Dart 3.10.3. Keep `pubspec.lock`: newer dependency combinations are not necessarily compatible with this SDK.

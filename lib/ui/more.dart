@@ -270,7 +270,7 @@ class MorePage extends StatelessWidget {
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: 'FOCUS 360',
-                applicationVersion: '1.1.4',
+                applicationVersion: '1.1.5',
               ),
               child: const Text('Open-source licenses'),
             ),
