@@ -227,17 +227,16 @@ class MorePage extends StatelessWidget {
               onPressed: () async {
                 if (!await confirm(
                   context,
-                  'Delete all local data?',
-                  'This removes every local habit, session, book and private reflection, and cancels reminders. Exported copies remain wherever you saved them. This cannot be undone.',
-                  action: 'Delete all data',
+                  'Reset FOCUS 360?',
+                  'This deletes your name, challenges, habits, progress, sessions, books, reflections and settings, then returns to setup. Reminders will be canceled. Exported copies remain wherever you saved them. This cannot be undone.',
+                  action: 'Reset app',
                 )) {
                   return;
                 }
                 if (context.mounted) {
                   await perform(context, () async {
                     await reminders.cancel();
-                    await c.change((d) => d.timer = null);
-                    await c.replace(AppData()..zone = c.data.zone);
+                    await c.resetApp();
                   });
                 }
               },
@@ -246,7 +245,7 @@ class MorePage extends StatelessWidget {
                 color: Theme.of(context).colorScheme.error,
               ),
               label: Text(
-                'Delete all local data',
+                'Reset app',
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
@@ -270,7 +269,7 @@ class MorePage extends StatelessWidget {
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: 'FOCUS 360',
-                applicationVersion: '1.1.5',
+                applicationVersion: '1.2.0',
               ),
               child: const Text('Open-source licenses'),
             ),

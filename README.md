@@ -8,10 +8,11 @@ An Android-first Flutter routine tracker based on `Focus30_App_Development_Docum
 2. Keep, edit, or deselect the 16 default habits, or add your own.
 3. On **Today**, tap the circle beside any habit to mark it complete without entering a time or count. Completed habits move below unfinished ones. Tap a habit row to enter minutes, counts, times or notes, excuse it, or review a past date.
 4. In **Habits**, edit goals, schedules, weekdays and order, or delete a habit and its history. Changes apply today or tomorrow; existing logged goals remain intact unless you deliberately delete a habit.
-5. In **Progress**, select a single day, 7/30 days, challenge, or custom range. The page shows completed, missed, pending, upcoming and excused counts, a habit summary, and expandable daily entries. For a single date, use the same From and To date. For a duration, choose the start and enter the number of calendar days. Future dates, including a custom end date, show scheduled habits as Upcoming and do not lower the completion rate.
+5. In **Progress**, select a single day, 7/30 days, challenge, or custom range. The page shows completed, missed, pending, upcoming and excused counts, a habit summary, and expandable daily entries. The monthly Daily momentum calendar turns a darker green as more habits are completed each day. Tap any habit in the summary to see a month calendar of its completed, missed, pending, upcoming and unscheduled days. For a single date, use the same From and To date. For a duration, choose the start and enter the number of calendar days. Future dates, including a custom end date, show scheduled habits as Upcoming and do not lower the completion rate.
 6. Tap **Share progress** to preview and open the device share sheet. **Save PDF**, **Export CSV**, and **Copy report** include every scheduled habit, its status, goal and recorded value in the selected range. Progress reports exclude private notes, journal content and ratings; the full JSON backup includes those private records.
 
 Also included: an editable name in Settings, a recoverable focus timer, reading library with session pages, private reflection drafts and optional ratings, light/dark/system themes, streaks, optional mobile reminders, and validated full JSON backup/restore.
+**Reset app** in Settings permanently deletes all local data and settings, cancels reminders, and returns to onboarding after confirmation. Export a full backup first if you want to keep a copy.
 
 ## Run and build
 

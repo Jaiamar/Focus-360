@@ -220,6 +220,22 @@ void main() {
     await c.load();
     expect(c.data.userName, 'Asha');
   });
+  test('reset clears history, settings, and an active timer on disk', () async {
+    await c.saveUserName('Asha');
+    final shower = c.data
+        .onDay(c.today)
+        .firstWhere((o) => o.habit.id == 'shower');
+    await c.log(shower.id, result: 'met');
+    await c.startTimer(mode: 'custom', label: 'Focus', minutes: 1);
+    await c.change((d) {
+      d.theme = 'dark';
+      d.reminders = true;
+    });
+    await c.resetApp();
+    expect(c.data.toJson(), AppData().toJson());
+    await c.load();
+    expect(c.data.toJson(), AppData().toJson());
+  });
   test('wake-up can be ticked without a recorded time', () async {
     final o = c.data.onDay(c.today).firstWhere((o) => o.habit.id == 'wake');
     await c.log(o.id, result: 'met');

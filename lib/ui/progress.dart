@@ -4,6 +4,7 @@ import '../domain/models.dart';
 import '../domain/reports.dart';
 import '../services/exports.dart';
 import 'common.dart';
+import 'contribution_calendar.dart';
 import 'log_editor.dart';
 
 class ProgressPage extends StatefulWidget {
@@ -234,39 +235,67 @@ class _ProgressPageState extends State<ProgressPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const SectionTitle('Daily momentum'),
+              ContributionCalendar(c: c, initialDay: c.today),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               const SectionTitle('Habits at a glance'),
               if (report.breakdown.isEmpty)
                 const Text('No habits were scheduled in this range.'),
               for (final h in report.breakdown)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(h.name)),
-                          Text(
-                            '${h.done} / ${h.total}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => EditorDialog(
+                      title: h.name,
+                      child: ContributionCalendar(
+                        c: c,
+                        initialDay: end,
+                        habitId: h.id,
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        '${h.missed} missed · ${h.pending} pending · ${h.upcoming} upcoming · ${h.excused} excused',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: h.total == 0 ? 0 : h.done / h.total,
-                        minHeight: 6,
-                        borderRadius: BorderRadius.circular(6),
-                        backgroundColor: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: .08),
-                      ),
-                    ],
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(h.name)),
+                            Text(
+                              '${h.done} / ${h.total}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.calendar_month_outlined, size: 18),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          '${h.missed} missed · ${h.pending} pending · ${h.upcoming} upcoming · ${h.excused} excused',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: h.total == 0 ? 0 : h.done / h.total,
+                          minHeight: 6,
+                          borderRadius: BorderRadius.circular(6),
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: .08),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],

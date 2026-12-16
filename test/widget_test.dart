@@ -93,8 +93,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Share progress'), findsOneWidget);
       expect(find.text('Habits at a glance'), findsOneWidget);
+      expect(find.text('Daily momentum'), findsOneWidget);
       expect(find.text('Day by day'), findsOneWidget);
       expect(find.text('Missed'), findsWidgets);
+      final habit = find.text('Wake up early').first;
+      await tester.ensureVisible(habit);
+      await tester.tap(habit);
+      await tester.pumpAndSettle();
+      expect(find.text('December 2026'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('wake-2026-12-11-Completed')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Custom'));
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
       expect(find.text('Duration from start (days)'), findsOneWidget);

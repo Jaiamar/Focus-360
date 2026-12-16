@@ -277,7 +277,11 @@ class _TodayPageState extends State<TodayPage> {
         Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: const Color(0xFF183D31),
+            color: Color.lerp(
+              const Color(0xFF34594A),
+              const Color(0xFF12462F),
+              eligible.isEmpty ? 0 : complete / eligible.length,
+            ),
             borderRadius: BorderRadius.circular(24),
           ),
           child: LayoutBuilder(

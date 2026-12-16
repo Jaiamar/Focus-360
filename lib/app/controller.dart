@@ -362,6 +362,23 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Clears every persisted record and setting in one database transaction.
+  Future<void> resetApp() async {
+    if (busy) {
+      throw StateError('A save is already in progress. Please try again.');
+    }
+    busy = true;
+    notifyListeners();
+    try {
+      final fresh = AppData();
+      await db.save(fresh, previous: data);
+      data = fresh;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   ProgressReport report(String start, String end) =>
       ProgressReport(data, start, end, today);
 }

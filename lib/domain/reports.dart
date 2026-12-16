@@ -11,6 +11,7 @@ typedef DayProgress = ({
 });
 
 typedef HabitProgress = ({
+  String id,
   String name,
   int done,
   int missed,
@@ -146,6 +147,7 @@ class ProgressReport {
     return groups.values
         .map(
           (rows) => (
+            id: rows.last.habit.id,
             name: rows.last.habit.name,
             done: rows.where((o) => statusFor(o) == 'Completed').length,
             missed: rows.where((o) => statusFor(o) == 'Missed').length,
