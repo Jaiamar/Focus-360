@@ -11,6 +11,7 @@ import 'package:focus30/ui/theme.dart';
 import 'package:focus30/ui/habit_editor.dart';
 import 'package:focus30/services/exports.dart';
 import 'package:focus30/ui/common.dart';
+import 'package:focus30/ui/contribution_calendar.dart';
 import 'controller_test.dart' show configureSqlite;
 
 void main() {
@@ -163,6 +164,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Make it your own'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('calendar dates remain readable on pale tiles in dark mode', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final c = AppController(db, clock: () => DateTime.utc(2026, 12, 16, 8));
+    c.data = AppData()
+      ..habits = defaultHabits('2026-12-15')
+      ..generate('2026-12-15', '2026-12-17');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(Brightness.dark),
+        home: Scaffold(
+          body: ContributionCalendar(
+            c: c,
+            initialDay: '2026-12-16',
+            habitId: 'read',
+          ),
+        ),
+      ),
+    );
+    Color dateColor(String day, String status) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey('read-$day-$status')),
+            matching: find.byType(Text),
+          ),
+        )
+        .style!
+        .color!;
+    for (final (day, status) in [
+      ('2026-12-01', 'No task scheduled'),
+      ('2026-12-15', 'Missed'),
+      ('2026-12-16', 'Pending'),
+      ('2026-12-17', 'Upcoming'),
+    ]) {
+      expect(dateColor(day, status), const Color(0xFF172B22));
+    }
+    await tester.pumpWidget(const SizedBox());
+    await db.close();
+    c.dispose();
   });
   testWidgets('PDF export creates a real document with selected range', (
     tester,

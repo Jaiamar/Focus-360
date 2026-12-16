@@ -107,7 +107,6 @@ class _ContributionCalendarState extends State<ContributionCalendar> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: _cell(
-                        context,
                         row * 7 + column - offset + 1,
                         count,
                         byDay,
@@ -131,7 +130,6 @@ class _ContributionCalendarState extends State<ContributionCalendar> {
   }
 
   Widget _cell(
-    BuildContext context,
     int number,
     int count,
     Map<String, List<Occurrence>> byDay,
@@ -184,7 +182,7 @@ class _ContributionCalendarState extends State<ContributionCalendar> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: dark ? Colors.white : colors.onSurface,
+            color: dark ? Colors.white : const Color(0xFF172B22),
           ),
         ),
       ),
