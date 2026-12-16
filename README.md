@@ -2,6 +2,12 @@
 
 An Android-first Flutter routine tracker based on `Focus30_App_Development_Documentation.md`, with customizable routines and progress sharing for an exact date range or start date plus duration.
 
+## Download for Android
+
+**[Download FOCUS 360 v1.2.1 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.2.1/Focus-360-v1.2.1.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
+
+Open the APK on your Android phone to install it. If Android asks, allow your browser or file manager to install apps. This is a directly distributed APK, not a Play Store release. If Android accepts it as an update, your existing app data is kept.
+
 ## Use the app
 
 1. Enter your name and see Amar’s welcome message. Choose a challenge name, start date, and timezone. The challenge has no end date.
