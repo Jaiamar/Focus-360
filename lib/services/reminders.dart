@@ -9,6 +9,29 @@ bool inQuietHours(int minute, int start, int end) => start == end
     ? minute >= start && minute < end
     : minute >= start || minute < end;
 
+List<Occurrence> scheduledHabitAlerts(AppData data, String today) {
+  final rows = <Occurrence>[];
+  for (final day in dates(today, shiftDay(today, 6))) {
+    for (final occurrence in data.onDay(day)) {
+      if (occurrence.habit.reminder &&
+          !data.complete(occurrence) &&
+          occurrence.result != 'excused' &&
+          !inQuietHours(
+            occurrence.habit.minute,
+            data.quietStart,
+            data.quietEnd,
+          )) {
+        rows.add(occurrence);
+      }
+    }
+  }
+  rows.sort((a, b) {
+    final dayOrder = a.day.compareTo(b.day);
+    return dayOrder != 0 ? dayOrder : a.habit.minute.compareTo(b.habit.minute);
+  });
+  return rows;
+}
+
 class ReminderService {
   Future<void> _pending = Future.value();
   final plugin = FlutterLocalNotificationsPlugin();
@@ -60,53 +83,32 @@ class ReminderService {
   Future<void> _reconcile(AppData data, DateTime now) async {
     if (!supported) return;
     await init();
-    await plugin.cancelAll();
+    await plugin.cancelAllPendingNotifications();
     if (!data.reminders) return;
     final location = tz.getLocation(data.zone), today = data.today(now);
     var id = 100;
-    // Bounded reminders: at most 60 pending notifications, refreshed on app resume.
-    final notifications = <({String day, int minute})>[];
-    for (final day in dates(today, shiftDay(today, 6))) {
-      notifications.add((day: day, minute: 395));
-      notifications.add((day: day, minute: 1225));
-      for (final o
-          in data
-              .onDay(day)
-              .where((o) => o.habit.reminder && o.result != 'excused')) {
-        notifications.add((day: day, minute: o.habit.minute));
-      }
-    }
-    notifications.sort((a, b) {
-      final date = a.day.compareTo(b.day);
-      return date != 0 ? date : a.minute.compareTo(b.minute);
-    });
-    final seen = <String>{};
-    for (final n in notifications) {
-      if (id >= 160) break;
-      if (inQuietHours(n.minute, data.quietStart, data.quietEnd) ||
-          !seen.add('${n.day}/${n.minute}')) {
-        continue;
-      }
-      final day = parseDay(n.day),
+    for (final occurrence in scheduledHabitAlerts(data, today)) {
+      final minute = occurrence.habit.minute;
+      final day = parseDay(occurrence.day),
           date = tz.TZDateTime(
             location,
             day.year,
             day.month,
             day.day,
-            n.minute ~/ 60,
-            n.minute % 60,
+            minute ~/ 60,
+            minute % 60,
           );
       if (!date.isAfter(now)) continue;
       await plugin.zonedSchedule(
         id: id++,
         scheduledDate: date,
-        title: 'A moment for your routine',
-        body: 'Check in when you are ready.',
+        title: occurrence.habit.name,
+        body: 'It is time for your scheduled habit.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'routine',
             'Routine check-ins',
-            channelDescription: 'Optional quiet routine check-ins',
+            channelDescription: 'Alerts for scheduled habits',
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority,
             playSound: false,

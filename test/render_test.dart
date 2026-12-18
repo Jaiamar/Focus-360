@@ -36,6 +36,7 @@ void main() {
       );
       c.data = AppData()
         ..onboarded = true
+        ..notificationPrompted = true
         ..userName = 'Asha'
         ..theme = 'light'
         ..habits = defaultHabits('2026-12-11')

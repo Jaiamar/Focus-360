@@ -1,0 +1,164 @@
+package dev.focus30.focus30
+
+import android.Manifest
+import android.app.AppOpsManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Process
+import android.os.UserManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import androidx.work.WorkManager
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+internal object InstagramUsageMonitor {
+    private const val preferencesName = "focus360_instagram_alerts"
+    private const val workName = "focus360_instagram_check"
+    private const val immediateWorkName = "focus360_instagram_check_now"
+    private const val channelId = "instagram_time"
+    private const val notificationId = 36010
+    private const val instagramPackage = "com.instagram.android"
+
+    fun hasAccess(context: Context): Boolean {
+        val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        return appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            context.packageName,
+        ) == AppOpsManager.MODE_ALLOWED
+    }
+
+    fun configure(context: Context, enabled: Boolean, limitMinutes: Int) {
+        val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+        val changed = preferences.getBoolean("enabled", false) != enabled ||
+            preferences.getInt("limit_minutes", 60) != limitMinutes
+        preferences.edit()
+            .putBoolean("enabled", enabled)
+            .putInt("limit_minutes", limitMinutes)
+            .apply()
+        val manager = WorkManager.getInstance(context)
+        if (enabled) {
+            val work = PeriodicWorkRequestBuilder<InstagramUsageWorker>(15, TimeUnit.MINUTES).build()
+            manager.enqueueUniquePeriodicWork(workName, ExistingPeriodicWorkPolicy.KEEP, work)
+            if (changed) checkNow(context)
+        } else {
+            manager.cancelUniqueWork(workName)
+            manager.cancelUniqueWork(immediateWorkName)
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(notificationId)
+            preferences.edit().remove("last_alert_day").apply()
+        }
+    }
+
+    fun checkNow(context: Context) {
+        val work = OneTimeWorkRequestBuilder<InstagramUsageWorker>().build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(immediateWorkName, ExistingWorkPolicy.REPLACE, work)
+    }
+
+    fun minutesToday(context: Context): Int {
+        if (!hasAccess(context)) return 0
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            !(context.getSystemService(Context.USER_SERVICE) as UserManager).isUserUnlocked
+        ) return 0
+        val now = System.currentTimeMillis()
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val midnight = calendar.timeInMillis
+        // Include yesterday so a session crossing midnight is counted from midnight.
+        val events = (context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager)
+            .queryEvents(midnight - TimeUnit.DAYS.toMillis(1), now) ?: return 0
+        val event = UsageEvents.Event()
+        var activeSince: Long? = null
+        var totalMillis = 0L
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            when (event.eventType) {
+                UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                    if (event.packageName == instagramPackage) {
+                        if (activeSince == null) activeSince = event.timeStamp
+                    } else if (activeSince != null) {
+                        totalMillis += (event.timeStamp - maxOf(activeSince, midnight)).coerceAtLeast(0)
+                        activeSince = null
+                    }
+                }
+                UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                    if (event.packageName == instagramPackage && activeSince != null) {
+                        totalMillis += (event.timeStamp - maxOf(activeSince, midnight)).coerceAtLeast(0)
+                        activeSince = null
+                    }
+                }
+            }
+        }
+        if (activeSince != null) totalMillis += (now - maxOf(activeSince, midnight)).coerceAtLeast(0)
+        return (totalMillis / TimeUnit.MINUTES.toMillis(1)).toInt()
+    }
+
+    fun alertIfNeeded(context: Context) {
+        val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+        if (!preferences.getBoolean("enabled", false) || !hasAccess(context)) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!notifications.areNotificationsEnabled()) return
+        val limit = preferences.getInt("limit_minutes", 60)
+        if (minutesToday(context) < limit) return
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (preferences.getString("last_alert_day", null) == day) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notifications.createNotificationChannel(
+                NotificationChannel(channelId, "Instagram time alerts", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(context, MainActivity::class.java)
+        val pending = PendingIntent.getActivity(
+            context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val label = if (limit == 30) "30 minutes" else "1 hour"
+        val notification = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Instagram time check")
+            .setContentText("You have used Instagram for at least $label today.")
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .build()
+        notifications.notify(notificationId, notification)
+        preferences.edit().putString("last_alert_day", day).apply()
+    }
+}
+
+class InstagramUsageWorker(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
+    override fun doWork(): Result {
+        return try {
+            InstagramUsageMonitor.alertIfNeeded(applicationContext)
+            Result.success()
+        } catch (_: Exception) {
+            Result.retry()
+        }
+    }
+}

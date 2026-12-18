@@ -261,6 +261,53 @@ void main() {
     expect(inQuietHours(100, 100, 100), false);
   });
   test(
+    'habit alerts keep separate habits at the same time and skip completed ones',
+    () {
+      final data = fixture();
+      final today = data.onDay('2026-12-11');
+      final sugar = today.firstWhere((o) => o.habit.id == 'sugar');
+      final junk = today.firstWhere((o) => o.habit.id == 'junk');
+      expect(sugar.habit.minute, junk.habit.minute);
+      expect(
+        scheduledHabitAlerts(data, '2026-12-11')
+            .where(
+              (o) =>
+                  o.day == '2026-12-11' && o.habit.minute == sugar.habit.minute,
+            )
+            .length,
+        greaterThan(1),
+      );
+      sugar.result = 'met';
+      junk.result = 'excused';
+      final alerts = scheduledHabitAlerts(data, '2026-12-11');
+      expect(alerts.contains(sugar), false);
+      expect(alerts.contains(junk), false);
+      expect(
+        alerts.any((o) => o.habit.id == 'journal' && o.day == '2026-12-11'),
+        true,
+      );
+      data.quietStart = 1200;
+      data.quietEnd = 0;
+      expect(
+        scheduledHabitAlerts(
+          data,
+          '2026-12-11',
+        ).any((o) => o.habit.id == 'journal' && o.day == '2026-12-11'),
+        false,
+      );
+    },
+  );
+  test('older data defaults to an opt-in one-hour Instagram alert', () {
+    final old = fixture().toJson()
+      ..remove('instagramAlerts')
+      ..remove('instagramLimitMinutes')
+      ..remove('notificationPrompted');
+    final restored = AppData.fromJson(old);
+    expect(restored.instagramAlerts, false);
+    expect(restored.instagramLimitMinutes, 60);
+    expect(restored.notificationPrompted, false);
+  });
+  test(
     'old challenge backup becomes ongoing without losing its start date',
     () {
       final d = fixture();

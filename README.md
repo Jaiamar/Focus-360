@@ -4,7 +4,7 @@ An Android-first Flutter routine tracker based on `Focus30_App_Development_Docum
 
 ## Download for Android
 
-**[Download FOCUS 360 v1.2.1 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.2.1/Focus-360-v1.2.1.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
+**[Download FOCUS 360 v1.3.0 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.3.0/Focus-360-v1.3.0.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
 
 Open the APK on your Android phone to install it. If Android asks, allow your browser or file manager to install apps. This is a directly distributed APK, not a Play Store release. If Android accepts it as an update, your existing app data is kept.
 
@@ -17,7 +17,9 @@ Open the APK on your Android phone to install it. If Android asks, allow your br
 5. In **Progress**, select a single day, 7/30 days, challenge, or custom range. The page shows completed, missed, pending, upcoming and excused counts, a habit summary, and expandable daily entries. The monthly Daily momentum calendar turns a darker green as more habits are completed each day. Tap any habit in the summary to see a month calendar of its completed, missed, pending, upcoming and unscheduled days. For a single date, use the same From and To date. For a duration, choose the start and enter the number of calendar days. Future dates, including a custom end date, show scheduled habits as Upcoming and do not lower the completion rate.
 6. Tap **Share progress** to preview and open the device share sheet. **Save PDF**, **Export CSV**, and **Copy report** include every scheduled habit, its status, goal and recorded value in the selected range. Progress reports exclude private notes, journal content and ratings; the full JSON backup includes those private records.
 
-Also included: an editable name in Settings, a recoverable focus timer, reading library with session pages, private reflection drafts and optional ratings, light/dark/system themes, streaks, optional mobile reminders, and validated full JSON backup/restore.
+After setup, the app asks whether to allow habit notifications. If allowed, each selected habit has an alert at its scheduled time; individual alerts and quiet hours are editable in Settings. On Android, Settings also offers an optional Instagram time alert after 30 minutes or 1 hour of cumulative daily use (default 1 hour). Turn it on and grant Android Usage Access separately. Android checks about every 15 minutes, so the alert may arrive later than the exact limit. Usage is counted on the device and is not uploaded.
+
+Also included: an editable name in Settings, a recoverable focus timer, reading library with session pages, private reflection drafts and optional ratings, light/dark/system themes, streaks, and validated full JSON backup/restore.
 **Reset app** in Settings permanently deletes all local data and settings, cancels reminders, and returns to onboarding after confirmation. Export a full backup first if you want to keep a copy.
 
 ## Run and build
@@ -81,7 +83,7 @@ dart run tool/generate_brand_assets.dart
 
 - No account, backend, analytics, ads or automatic progress uploads. Data is local and **not separately encrypted by the app**. Full JSON backups are readable and explicitly include private reflections.
 - Android cloud backup/device transfer of app data is excluded. Debug builds include Flutter's development network permission; verify the final release manifest for distribution.
-- Reminders are optional, inexact and respect cross-midnight quiet hours. Up to seven days / 60 alerts are scheduled, refreshed on open/resume. Device power restrictions may delay delivery. Timer state survives restart, but there is no background timer-completion alarm.
+- Habit notifications are optional, inexact and respect cross-midnight quiet hours. Seven days of alerts are scheduled and refreshed on open/resume. Instagram Usage Access is separate and optional; its background checks run at roughly 15-minute intervals and can be delayed by battery restrictions. Timer state survives restart, but there is no background timer-completion alarm.
 - The browser build compiles; live browser inspection was not performed because browser access was declined. Rendering checks exercise Flutter screens without browser network access.
 - iOS/Windows project scaffolding is included, but those native builds and OS-specific share/notification flows have not been verified. Physical-device accessibility, force-stop/reboot reminder delivery, five-year performance and signed store release acceptance remain release checks.
 - This version uses 24-hour schedules and Monday-first calendars. Per-challenge timezone changes, configurable week start, localization, standalone manual book-session/reread workflows, session date reassignment, focus-rating trend charts and the deferred-final-report grace banner remain follow-up items from the longer specification. Journal ratings are saved and editable but are not medical or productivity scores.

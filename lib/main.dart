@@ -9,7 +9,9 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'app/controller.dart';
 import 'data/database.dart';
+import 'domain/models.dart';
 import 'services/reminders.dart';
+import 'services/instagram_usage.dart';
 import 'ui/theme.dart';
 import 'ui/onboarding.dart';
 import 'ui/today.dart';
@@ -124,6 +126,7 @@ class _Focus30AppState extends ConsumerState<Focus30App>
   Timer? midnightCheck;
   String? lastDay;
   String? reminderSignature;
+  String? instagramSignature;
   late final AppController c;
   @override
   void initState() {
@@ -147,6 +150,7 @@ class _Focus30AppState extends ConsumerState<Focus30App>
       ],
     );
     c.addListener(scheduleReminders);
+    c.addListener(scheduleInstagram);
     midnightCheck = Timer.periodic(
       const Duration(minutes: 1),
       (_) => refresh(),
@@ -157,12 +161,23 @@ class _Focus30AppState extends ConsumerState<Focus30App>
   void scheduleReminders() {
     if (c.busy) return;
     final signature =
-        '${c.data.reminders}/${c.data.quietStart}/${c.data.quietEnd}/${c.data.habits.map((h) => '${h.id}:${h.minute}:${h.reminder}:${h.until}').join(',')}';
+        '${c.data.reminders}/${c.data.zone}/${c.data.habits.map((h) => '${h.id}:${h.name}:${h.minute}:${h.reminder}:${h.weekdays}:${h.from}:${h.until}').join(',')}/${c.data.occurrences.where((o) => o.day.compareTo(c.today) >= 0 && o.day.compareTo(shiftDay(c.today, 6)) <= 0).map((o) => '${o.id}:${c.data.complete(o)}:${o.result}:${o.habit.reminder}:${o.habit.minute}').join(',')}';
     if (reminderSignature == signature) return;
     reminderSignature = signature;
     reminders.reconcile(c.data, c.clock()).catchError((_) {
       reminderSignature = null;
     });
+  }
+
+  void scheduleInstagram() {
+    if (c.busy || !instagramUsage.supported) return;
+    final signature =
+        '${c.data.instagramAlerts}/${c.data.instagramLimitMinutes}';
+    if (instagramSignature == signature) return;
+    instagramSignature = signature;
+    instagramUsage
+        .configure(c.data.instagramAlerts, c.data.instagramLimitMinutes)
+        .catchError((_) => instagramSignature = null);
   }
 
   Future<void> refresh() async {
@@ -178,13 +193,16 @@ class _Focus30AppState extends ConsumerState<Focus30App>
       }
     }
     scheduleReminders();
+    scheduleInstagram();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       reminderSignature = null;
+      instagramSignature = null;
       refresh();
+      if (c.data.instagramAlerts) instagramUsage.checkNow().catchError((_) {});
     }
   }
 
@@ -192,6 +210,7 @@ class _Focus30AppState extends ConsumerState<Focus30App>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     c.removeListener(scheduleReminders);
+    c.removeListener(scheduleInstagram);
     midnightCheck?.cancel();
     router.dispose();
     super.dispose();
@@ -242,190 +261,194 @@ class AppShell extends StatelessWidget {
       _ => MorePage(c: c),
     };
     final wide = MediaQuery.sizeOf(context).width >= 1000;
-    return Scaffold(
-      body: SafeArea(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (wide)
-              Container(
-                width: 230,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  border: Border(
-                    right: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant,
+    return NotificationPermissionGate(
+      c: c,
+      child: Scaffold(
+        body: SafeArea(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide)
+                Container(
+                  width: 230,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border(
+                      right: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 32,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        brand(context),
+                        const SizedBox(height: 56),
+                        const Padding(
+                          padding: EdgeInsets.only(left: 16, bottom: 18),
+                          child: Text(
+                            'YOUR PRACTICE',
+                            style: TextStyle(
+                              fontSize: 10,
+                              letterSpacing: 2,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        for (var i = 0; i < destinations.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              selected: selected == i,
+                              selectedTileColor: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: .1),
+                              leading: Icon(destinations[i].$2, size: 21),
+                              title: Text(
+                                destinations[i].$1,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              onTap: () => context.go('/${destinations[i].$3}'),
+                            ),
+                          ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: .06),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.eco_outlined,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Grow at your pace.',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Small steps. A little more intention. Every day.',
+                                style: TextStyle(fontSize: 12, height: 1.7),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.lock_outline, size: 12),
+                            SizedBox(width: 6),
+                            Text(
+                              'LOCAL & PRIVATE',
+                              style: TextStyle(fontSize: 9, letterSpacing: 1.5),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 32,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      brand(context),
-                      const SizedBox(height: 56),
-                      const Padding(
-                        padding: EdgeInsets.only(left: 16, bottom: 18),
-                        child: Text(
-                          'YOUR PRACTICE',
-                          style: TextStyle(
-                            fontSize: 10,
-                            letterSpacing: 2,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      for (var i = 0; i < destinations.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            selected: selected == i,
-                            selectedTileColor: Theme.of(
-                              context,
-                            ).colorScheme.primary.withValues(alpha: .1),
-                            leading: Icon(destinations[i].$2, size: 21),
-                            title: Text(
-                              destinations[i].$1,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            onTap: () => context.go('/${destinations[i].$3}'),
-                          ),
-                        ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: .06),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(
+                child: Column(
+                  children: [
+                    if (!wide)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 16, 14, 12),
+                        child: Row(
                           children: [
-                            Icon(
-                              Icons.eco_outlined,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Grow at your pace.',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Small steps. A little more intention. Every day.',
-                              style: TextStyle(fontSize: 12, height: 1.7),
+                            brand(context),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Settings',
+                              onPressed: () => context.go('/more'),
+                              icon: const Icon(Icons.settings_outlined),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 22),
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.lock_outline, size: 12),
-                          SizedBox(width: 6),
-                          Text(
-                            'LOCAL & PRIVATE',
-                            style: TextStyle(fontSize: 9, letterSpacing: 1.5),
+                    if (c.busy) const LinearProgressIndicator(minHeight: 2),
+                    if (c.data.timer != null && selected != 2)
+                      Material(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        child: InkWell(
+                          onTap: () => context.go('/focus'),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.timelapse, size: 18),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    '${c.data.timer!.label} · ${c.data.timer!.review ? 'Ready to review' : 'Session in progress'}',
+                                  ),
+                                ),
+                                const Text('Open →'),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                    ],
-                  ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        key: PageStorageKey(section),
+                        padding: EdgeInsets.fromLTRB(
+                          wide ? 44 : 20,
+                          wide ? 42 : 20,
+                          wide ? 44 : 20,
+                          40,
+                        ),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1140),
+                            child: page,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            Expanded(
-              child: Column(
-                children: [
-                  if (!wide)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 16, 14, 12),
-                      child: Row(
-                        children: [
-                          brand(context),
-                          const Spacer(),
-                          IconButton(
-                            tooltip: 'Settings',
-                            onPressed: () => context.go('/more'),
-                            icon: const Icon(Icons.settings_outlined),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (c.busy) const LinearProgressIndicator(minHeight: 2),
-                  if (c.data.timer != null && selected != 2)
-                    Material(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      child: InkWell(
-                        onTap: () => context.go('/focus'),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.timelapse, size: 18),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  '${c.data.timer!.label} · ${c.data.timer!.review ? 'Ready to review' : 'Session in progress'}',
-                                ),
-                              ),
-                              const Text('Open →'),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      key: PageStorageKey(section),
-                      padding: EdgeInsets.fromLTRB(
-                        wide ? 44 : 20,
-                        wide ? 42 : 20,
-                        wide ? 44 : 20,
-                        40,
-                      ),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1140),
-                          child: page,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+        bottomNavigationBar: wide
+            ? null
+            : NavigationBar(
+                selectedIndex: selected,
+                onDestinationSelected: (i) =>
+                    context.go('/${destinations[i].$3}'),
+                destinations: destinations
+                    .map(
+                      (d) =>
+                          NavigationDestination(icon: Icon(d.$2), label: d.$1),
+                    )
+                    .toList(),
+              ),
       ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: selected,
-              onDestinationSelected: (i) =>
-                  context.go('/${destinations[i].$3}'),
-              destinations: destinations
-                  .map(
-                    (d) => NavigationDestination(icon: Icon(d.$2), label: d.$1),
-                  )
-                  .toList(),
-            ),
     );
   }
 
@@ -448,4 +471,90 @@ class AppShell extends StatelessWidget {
       ),
     ],
   );
+}
+
+class NotificationPermissionGate extends StatefulWidget {
+  const NotificationPermissionGate({
+    required this.c,
+    required this.child,
+    super.key,
+  });
+  final AppController c;
+  final Widget child;
+
+  @override
+  State<NotificationPermissionGate> createState() =>
+      _NotificationPermissionGateState();
+}
+
+class _NotificationPermissionGateState
+    extends State<NotificationPermissionGate> {
+  bool asking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => ask());
+  }
+
+  @override
+  void didUpdateWidget(NotificationPermissionGate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => ask());
+  }
+
+  Future<void> ask() async {
+    if (!mounted ||
+        asking ||
+        !reminders.supported ||
+        widget.c.data.notificationPrompted ||
+        !widget.c.data.onboarded) {
+      return;
+    }
+    asking = true;
+    final allow = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stay on time with your habits?'),
+        content: const Text(
+          'Allow notifications to get an alert when each habit is scheduled. Quiet hours will be off by default; you can set them or turn individual alerts off in Settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Allow notifications'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    try {
+      await widget.c.change((d) => d.notificationPrompted = true);
+      if (allow == true && await reminders.requestPermission()) {
+        await widget.c.change((d) {
+          d.reminders = true;
+          d.quietStart = 0;
+          d.quietEnd = 0;
+          for (final habit in d.habits) {
+            habit.reminder = true;
+          }
+          for (final occurrence in d.occurrences.where(
+            (o) => o.day.compareTo(widget.c.today) >= 0,
+          )) {
+            occurrence.habit.reminder = true;
+          }
+        });
+      }
+    } finally {
+      asking = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

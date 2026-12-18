@@ -7,6 +7,7 @@ import '../data/backup.dart';
 import '../domain/models.dart';
 import '../services/exports.dart';
 import '../services/reminders.dart';
+import '../services/instagram_usage.dart';
 import 'common.dart';
 import 'journal.dart';
 import 'reading.dart';
@@ -165,10 +166,10 @@ class MorePage extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.notifications_none),
-              title: const Text('Gentle reminders'),
+              title: const Text('Habit notifications'),
               subtitle: Text(
                 c.data.reminders
-                    ? 'Enabled · quiet hours respected'
+                    ? 'At scheduled times · quiet hours respected'
                     : 'Off · always optional',
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -178,6 +179,24 @@ class MorePage extends StatelessWidget {
               ),
             ),
             const Divider(),
+            if (instagramUsage.supported) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.hourglass_bottom_outlined),
+                title: const Text('Instagram time alert'),
+                subtitle: Text(
+                  c.data.instagramAlerts
+                      ? 'On · ${c.data.instagramLimitMinutes} minutes per day'
+                      : 'Off · default 1 hour per day',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showDialog(
+                  context: context,
+                  builder: (_) => InstagramAlertEditor(c: c),
+                ),
+              ),
+              const Divider(),
+            ],
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.flag_outlined),
@@ -236,6 +255,7 @@ class MorePage extends StatelessWidget {
                 if (context.mounted) {
                   await perform(context, () async {
                     await reminders.cancel();
+                    await instagramUsage.configure(false, 60);
                     await c.resetApp();
                   });
                 }
@@ -269,7 +289,7 @@ class MorePage extends StatelessWidget {
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: 'FOCUS 360',
-                applicationVersion: '1.2.1',
+                applicationVersion: '1.3.0',
               ),
               child: const Text('Open-source licenses'),
             ),
@@ -319,7 +339,7 @@ class _ReminderEditorState extends State<ReminderEditor> {
       children: [
         Text(
           reminders.supported
-              ? 'Optional check-ins at 06:35 and 20:25, plus the habits you choose.'
+              ? 'Each selected habit can alert you at its scheduled time. Alerts may arrive a little late on some devices.'
               : 'Reminders are available in the Android and iOS app. Tracking works here without them.',
         ),
         const SizedBox(height: 12),
@@ -346,7 +366,7 @@ class _ReminderEditorState extends State<ReminderEditor> {
           ),
         ),
         const SizedBox(height: 16),
-        const Text('Optional habit reminders'),
+        const Text('Habits that can notify you'),
         for (final h in widget.c.data.habits.where((h) => h.until == null))
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -358,7 +378,7 @@ class _ReminderEditorState extends State<ReminderEditor> {
           ),
         const SizedBox(height: 16),
         const Text(
-          'Reminders can be delayed by your device. We schedule up to 7 days ahead (60 alerts maximum), refreshed when you open the app. They are not alarm-clock alerts. Focus timers have no background completion sound.',
+          'Set the same start and end time to turn quiet hours off. Habit alerts are scheduled 7 days ahead and refreshed when you open the app. They are not alarm-clock alerts.',
           style: TextStyle(fontSize: 12),
         ),
         const SizedBox(height: 20),
@@ -374,6 +394,13 @@ class _ReminderEditorState extends State<ReminderEditor> {
                     return;
                   }
                   setState(() => saving = true);
+                  if (enabled && selected.isEmpty) {
+                    selected.addAll(
+                      widget.c.data.habits
+                          .where((h) => h.until == null)
+                          .map((h) => h.id),
+                    );
+                  }
                   final ok = await perform(context, () async {
                     if (enabled && !await reminders.requestPermission()) {
                       throw StateError(
@@ -403,6 +430,134 @@ class _ReminderEditorState extends State<ReminderEditor> {
                   }
                 },
           child: const Text('Save reminders'),
+        ),
+      ],
+    ),
+  );
+}
+
+class InstagramAlertEditor extends StatefulWidget {
+  const InstagramAlertEditor({required this.c, super.key});
+  final AppController c;
+
+  @override
+  State<InstagramAlertEditor> createState() => _InstagramAlertEditorState();
+}
+
+class _InstagramAlertEditorState extends State<InstagramAlertEditor>
+    with WidgetsBindingObserver {
+  late bool enabled;
+  late int limitMinutes;
+  bool access = false;
+  int? usedToday;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    enabled = widget.c.data.instagramAlerts;
+    limitMinutes = widget.c.data.instagramLimitMinutes;
+    refreshAccess();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refreshAccess();
+  }
+
+  Future<void> refreshAccess() async {
+    final granted = await instagramUsage.hasAccess();
+    final minutes = granted ? await instagramUsage.minutesToday() : null;
+    if (mounted) {
+      setState(() {
+        access = granted;
+        usedToday = minutes;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => EditorDialog(
+    title: 'Instagram time alert',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Get one notification when your Instagram use reaches your daily limit. The count resets at midnight on your phone.',
+        ),
+        const SizedBox(height: 12),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Alert me about Instagram'),
+          value: enabled,
+          onChanged: (value) => setState(() => enabled = value),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<int>(
+          initialValue: limitMinutes,
+          decoration: const InputDecoration(labelText: 'Daily alert after'),
+          items: const [
+            DropdownMenuItem(value: 30, child: Text('30 minutes')),
+            DropdownMenuItem(value: 60, child: Text('1 hour (default)')),
+          ],
+          onChanged: (value) => setState(() => limitMinutes = value!),
+        ),
+        const SizedBox(height: 16),
+        if (access)
+          Text('Instagram use today: ${usedToday ?? 0} minutes')
+        else ...[
+          const Text(
+            'To monitor Instagram, allow FOCUS 360 in Android Usage Access settings. This is separate from notification permission.',
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => perform(context, instagramUsage.openUsageSettings),
+            icon: const Icon(Icons.settings_outlined),
+            label: const Text('Open Usage Access settings'),
+          ),
+        ],
+        const SizedBox(height: 16),
+        const Text(
+          'Usage is checked about every 15 minutes. Android battery settings may delay an alert. Only the daily Instagram total is used on this device; it is not uploaded.',
+          style: TextStyle(fontSize: 12),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: saving
+              ? null
+              : () async {
+                  setState(() => saving = true);
+                  final ok = await perform(context, () async {
+                    if (enabled && !await instagramUsage.hasAccess()) {
+                      throw StateError(
+                        'Allow Usage Access for FOCUS 360 first.',
+                      );
+                    }
+                    if (enabled && !await reminders.requestPermission()) {
+                      throw StateError(
+                        'Allow notifications for FOCUS 360 first.',
+                      );
+                    }
+                    await widget.c.change((d) {
+                      d.instagramAlerts = enabled;
+                      d.instagramLimitMinutes = limitMinutes;
+                    });
+                    await instagramUsage.configure(enabled, limitMinutes);
+                    if (enabled) await instagramUsage.checkNow();
+                  });
+                  if (mounted) {
+                    setState(() => saving = false);
+                  }
+                  if (ok && context.mounted) Navigator.pop(context);
+                },
+          child: Text(saving ? 'Saving…' : 'Save Instagram alert'),
         ),
       ],
     ),

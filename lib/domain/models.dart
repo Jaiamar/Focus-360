@@ -58,7 +58,7 @@ class Habit {
     this.weekdays = const [1, 2, 3, 4, 5, 6, 7],
     this.order = 0,
     this.description = '',
-    this.reminder = false,
+    this.reminder = true,
   });
   String id, name, category, from, description;
   String? until;
@@ -344,8 +344,10 @@ class AppData {
   List<Challenge> challenges = [];
   TimerState? timer;
   String zone = 'Asia/Kolkata', theme = 'system', userName = '';
-  bool onboarded = false, reminders = false;
-  int quietStart = 1230, quietEnd = 390;
+  bool onboarded = false, reminders = false, notificationPrompted = false;
+  bool instagramAlerts = false;
+  int instagramLimitMinutes = 60;
+  int quietStart = 0, quietEnd = 0;
   String today(DateTime now) =>
       dateKey(tz.TZDateTime.from(now, tz.getLocation(zone)));
   Challenge? get activeChallenge =>
@@ -411,6 +413,9 @@ class AppData {
     'userName': userName,
     'onboarded': onboarded,
     'reminders': reminders,
+    'notificationPrompted': notificationPrompted,
+    'instagramAlerts': instagramAlerts,
+    'instagramLimitMinutes': instagramLimitMinutes,
     'quietStart': quietStart,
     'quietEnd': quietEnd,
   };
@@ -442,6 +447,9 @@ class AppData {
     d.userName = j['userName'] ?? '';
     d.onboarded = j['onboarded'];
     d.reminders = j['reminders'];
+    d.notificationPrompted = j['notificationPrompted'] ?? false;
+    d.instagramAlerts = j['instagramAlerts'] ?? false;
+    d.instagramLimitMinutes = j['instagramLimitMinutes'] ?? 60;
     d.quietStart = j['quietStart'];
     d.quietEnd = j['quietEnd'];
     return d;

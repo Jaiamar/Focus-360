@@ -232,4 +232,8 @@ void validateData(AppData d, {bool backup = false}) {
     !backup || d.timer == null,
     'Backups cannot contain an active timer.',
   );
+  require(
+    d.instagramLimitMinutes == 30 || d.instagramLimitMinutes == 60,
+    'Choose a valid Instagram alert limit.',
+  );
 }
