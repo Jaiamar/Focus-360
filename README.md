@@ -33,6 +33,8 @@ flutter run
 flutter build apk --release
 ```
 
+To build Google sign-in, download `google-services.json` for your Android app from Firebase and place it in `android/app/`. This project-specific config is kept out of the Git repository. Restrict its Firebase API key to Firebase-related APIs in Google Cloud Console → APIs & Services → Credentials.
+
 APK: `build/app/outputs/flutter-apk/app-release.apk`. This is a **development distribution signed with the local debug key**, including the optimized release-mode APK. The internal application ID and database filename still use `focus30` so installing this update keeps existing data. Configure a permanent package ID and secure release signing before Play Store distribution. No Play Store upload has been performed.
 
 ```powershell
