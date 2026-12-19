@@ -5,6 +5,7 @@ import '../domain/models.dart';
 import 'common.dart';
 import 'habit_editor.dart';
 import 'more.dart';
+import '../services/google_account.dart';
 
 class Onboarding extends StatefulWidget {
   const Onboarding({required this.c, super.key});
@@ -131,6 +132,45 @@ class _OnboardingState extends State<Onboarding> {
                         onPressed: nextFromName,
                         child: const Text('Next'),
                       ),
+                      if (googleAccount.available) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: saving
+                              ? null
+                              : () async {
+                                  setState(() => saving = true);
+                                  try {
+                                    final account = await googleAccount
+                                        .signIn();
+                                    if (mounted) {
+                                      setState(() {
+                                        userName.text =
+                                            account.displayName ??
+                                            userName.text;
+                                        error = null;
+                                      });
+                                    }
+                                  } catch (_) {
+                                    if (mounted) {
+                                      setState(
+                                        () => error =
+                                            'Google sign-in did not finish. Check your Firebase setup or try again.',
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) setState(() => saving = false);
+                                  }
+                                },
+                          icon: const Icon(Icons.account_circle_outlined),
+                          label: const Text('Sign in with Google'),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Google sign-in is optional. Your routine stays on this device until cloud sync is added.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ],
                     ] else ...[
                       Text(
                         'Hai ${userName.text.trim()},\nlet’s grow together.',

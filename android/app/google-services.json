@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "238239791613",
+    "project_id": "focus-360-4e6fe",
+    "storage_bucket": "focus-360-4e6fe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:238239791613:android:e6f8ac9de761a0143d0194",
+        "android_client_info": {
+          "package_name": "dev.focus30.focus30"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "238239791613-ka8s9s25vle6ngsndddiplngukdv2o4m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "dev.focus30.focus30",
+            "certificate_hash": "74febcb9263e53146520e8c2447528793e202dd9"
+          }
+        },
+        {
+          "client_id": "238239791613-lvoqvr0a3okde8uqt8g9avnb3h87hu62.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDImcQ0hGFUacf_pb2b1NvYMCjO2gWXoY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "238239791613-lvoqvr0a3okde8uqt8g9avnb3h87hu62.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

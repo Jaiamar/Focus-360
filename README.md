@@ -4,7 +4,7 @@ An Android-first Flutter routine tracker based on `Focus30_App_Development_Docum
 
 ## Download for Android
 
-**[Download FOCUS 360 v1.3.0 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.3.0/Focus-360-v1.3.0.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
+**[Download FOCUS 360 v1.4.0 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.4.0/Focus-360-v1.4.0.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
 
 Open the APK on your Android phone to install it. If Android asks, allow your browser or file manager to install apps. This is a directly distributed APK, not a Play Store release. If Android accepts it as an update, your existing app data is kept.
 
@@ -20,6 +20,7 @@ Open the APK on your Android phone to install it. If Android asks, allow your br
 After setup, the app asks whether to allow habit notifications. If allowed, each selected habit has an alert at its scheduled time; individual alerts and quiet hours are editable in Settings. On Android, Settings also offers an optional Instagram time alert after 30 minutes or 1 hour of cumulative daily use (default 1 hour). Turn it on and grant Android Usage Access separately. Android checks about every 15 minutes, so the alert may arrive later than the exact limit. Usage is counted on the device and is not uploaded.
 
 Also included: an editable name in Settings, a recoverable focus timer, reading library with session pages, private reflection drafts and optional ratings, light/dark/system themes, streaks, and validated full JSON backup/restore.
+Google sign-in is optional during onboarding and in Settings. It can fill in your name, but habits and progress remain on this device; account sync is not available yet. Configure the matching Firebase Android app, Google sign-in provider, and signing certificate fingerprints before building your own APK.
 **Reset app** in Settings permanently deletes all local data and settings, cancels reminders, and returns to onboarding after confirmation. Export a full backup first if you want to keep a copy.
 
 ## Run and build

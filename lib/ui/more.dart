@@ -8,6 +8,7 @@ import '../domain/models.dart';
 import '../services/exports.dart';
 import '../services/reminders.dart';
 import '../services/instagram_usage.dart';
+import '../services/google_account.dart';
 import 'common.dart';
 import 'journal.dart';
 import 'reading.dart';
@@ -130,6 +131,64 @@ class MorePage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SectionTitle('Your preferences'),
+            if (googleAccount.available) ...[
+              ListenableBuilder(
+                listenable: googleAccount,
+                builder: (context, _) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.account_circle_outlined),
+                  title: Text(
+                    googleAccount.user == null
+                        ? 'Sign in with Google'
+                        : googleAccount.user?.displayName ?? 'Google account',
+                  ),
+                  subtitle: Text(
+                    googleAccount.user == null
+                        ? 'Optional account · progress is still local'
+                        : '${googleAccount.user?.email ?? ''} · cloud sync is not enabled',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: Text(
+                        googleAccount.user == null
+                            ? 'Google sign-in'
+                            : 'Google account',
+                      ),
+                      content: Text(
+                        googleAccount.user == null
+                            ? 'Sign in with Google. Your existing habits and progress stay on this phone; cloud sync is not enabled yet.'
+                            : 'Signing out keeps your local habits and progress on this phone.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () async {
+                            final ok = await perform(
+                              context,
+                              googleAccount.user == null
+                                  ? () async {
+                                      await googleAccount.signIn();
+                                    }
+                                  : googleAccount.signOut,
+                            );
+                            if (ok && context.mounted) Navigator.pop(context);
+                          },
+                          child: Text(
+                            googleAccount.user == null ? 'Sign in' : 'Sign out',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const Divider(),
+            ],
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.person_outline),
@@ -289,7 +348,7 @@ class MorePage extends StatelessWidget {
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: 'FOCUS 360',
-                applicationVersion: '1.3.0',
+                applicationVersion: '1.4.0',
               ),
               child: const Text('Open-source licenses'),
             ),

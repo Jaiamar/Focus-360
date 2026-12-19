@@ -12,6 +12,7 @@ import 'data/database.dart';
 import 'domain/models.dart';
 import 'services/reminders.dart';
 import 'services/instagram_usage.dart';
+import 'services/google_account.dart';
 import 'ui/theme.dart';
 import 'ui/onboarding.dart';
 import 'ui/today.dart';
@@ -54,6 +55,13 @@ class _BootstrapState extends State<Bootstrap> {
       db = AppDatabase();
       final c = AppController(db!);
       await c.load();
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          await googleAccount.initialize();
+        } catch (_) {
+          // Offline habit tracking remains available if Firebase cannot start.
+        }
+      }
       if (!c.data.onboarded) {
         try {
           final local = await FlutterTimezone.getLocalTimezone();
