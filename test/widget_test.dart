@@ -52,6 +52,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('APP TOUR  1 / 6'), findsOneWidget);
+      await tester.tap(find.text('Skip tour'));
+      await tester.pumpAndSettle();
       expect(find.text('Stay on time with your habits?'), findsOneWidget);
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();

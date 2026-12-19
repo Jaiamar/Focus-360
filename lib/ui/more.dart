@@ -131,6 +131,15 @@ class MorePage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SectionTitle('Your preferences'),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.help_outline),
+              title: const Text('App tour'),
+              subtitle: const Text('See how FOCUS 360 works'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => c.change((d) => d.tourSeen = false),
+            ),
+            const Divider(),
             if (googleAccount.available) ...[
               ListenableBuilder(
                 listenable: googleAccount,
@@ -242,11 +251,11 @@ class MorePage extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.hourglass_bottom_outlined),
-                title: const Text('Instagram time alert'),
+                title: const Text('Distraction app time'),
                 subtitle: Text(
                   c.data.instagramAlerts
-                      ? 'On · ${c.data.instagramLimitMinutes} minutes per day'
-                      : 'Off · default 1 hour per day',
+                      ? '${c.data.distractionName} · ${c.data.instagramLimitMinutes} minute alert'
+                      : 'Choose an app · optional daily alert',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showDialog(
@@ -348,7 +357,7 @@ class MorePage extends StatelessWidget {
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: 'FOCUS 360',
-                applicationVersion: '1.4.0',
+                applicationVersion: '1.5.0',
               ),
               child: const Text('Open-source licenses'),
             ),
@@ -507,6 +516,9 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
     with WidgetsBindingObserver {
   late bool enabled;
   late int limitMinutes;
+  late String packageName;
+  late String appName;
+  List<Map<String, String>> apps = [];
   bool access = false;
   int? usedToday;
   bool saving = false;
@@ -517,6 +529,9 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
     WidgetsBinding.instance.addObserver(this);
     enabled = widget.c.data.instagramAlerts;
     limitMinutes = widget.c.data.instagramLimitMinutes;
+    packageName = widget.c.data.distractionPackage;
+    appName = widget.c.data.distractionName;
+    loadApps();
     refreshAccess();
   }
 
@@ -533,7 +548,9 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
 
   Future<void> refreshAccess() async {
     final granted = await instagramUsage.hasAccess();
-    final minutes = granted ? await instagramUsage.minutesToday() : null;
+    final minutes = granted
+        ? await instagramUsage.minutesToday(packageName)
+        : null;
     if (mounted) {
       setState(() {
         access = granted;
@@ -542,19 +559,55 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
     }
   }
 
+  Future<void> loadApps() async {
+    final installed = await instagramUsage.installedApps();
+    if (mounted) setState(() => apps = installed);
+  }
+
   @override
   Widget build(BuildContext context) => EditorDialog(
-    title: 'Instagram time alert',
+    title: 'Distraction app time',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'Get one notification when your Instagram use reaches your daily limit. The count resets at midnight on your phone.',
+          'Choose an installed app to see its screen time today. You can also get one notification when it reaches your daily limit.',
         ),
+        const SizedBox(height: 12),
+        if (apps.isEmpty)
+          const Text('Loading installed apps…')
+        else
+          DropdownButtonFormField<String>(
+            key: ValueKey(packageName),
+            initialValue: apps.any((a) => a['package'] == packageName)
+                ? packageName
+                : null,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Distraction app'),
+            items: [
+              for (final app in apps)
+                DropdownMenuItem(
+                  value: app['package'],
+                  child: Text(
+                    app['name'] ?? 'App',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (value) {
+              final selected = apps.firstWhere((a) => a['package'] == value);
+              setState(() {
+                packageName = value!;
+                appName = selected['name'] ?? 'App';
+                usedToday = null;
+              });
+              refreshAccess();
+            },
+          ),
         const SizedBox(height: 12),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Alert me about Instagram'),
+          title: const Text('Alert me at the daily limit'),
           value: enabled,
           onChanged: (value) => setState(() => enabled = value),
         ),
@@ -570,10 +623,10 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
         ),
         const SizedBox(height: 16),
         if (access)
-          Text('Instagram use today: ${usedToday ?? 0} minutes')
+          Text('$appName today: ${usedToday ?? 0} minutes')
         else ...[
           const Text(
-            'To monitor Instagram, allow FOCUS 360 in Android Usage Access settings. This is separate from notification permission.',
+            'To see app screen time, allow FOCUS 360 in Android Usage Access settings. This is separate from notification permission.',
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -584,7 +637,7 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
         ],
         const SizedBox(height: 16),
         const Text(
-          'Usage is checked about every 15 minutes. Android battery settings may delay an alert. Only the daily Instagram total is used on this device; it is not uploaded.',
+          'The total resets at midnight. Alerts are checked about every 15 minutes and may arrive later. Usage stays on this device.',
           style: TextStyle(fontSize: 12),
         ),
         const SizedBox(height: 20),
@@ -594,6 +647,9 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
               : () async {
                   setState(() => saving = true);
                   final ok = await perform(context, () async {
+                    if (!apps.any((a) => a['package'] == packageName)) {
+                      throw StateError('Choose an installed app first.');
+                    }
                     if (enabled && !await instagramUsage.hasAccess()) {
                       throw StateError(
                         'Allow Usage Access for FOCUS 360 first.',
@@ -607,8 +663,15 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
                     await widget.c.change((d) {
                       d.instagramAlerts = enabled;
                       d.instagramLimitMinutes = limitMinutes;
+                      d.distractionPackage = packageName;
+                      d.distractionName = appName;
                     });
-                    await instagramUsage.configure(enabled, limitMinutes);
+                    await instagramUsage.configure(
+                      enabled,
+                      limitMinutes,
+                      packageName: packageName,
+                      appName: appName,
+                    );
                     if (enabled) await instagramUsage.checkNow();
                   });
                   if (mounted) {
@@ -616,7 +679,7 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
                   }
                   if (ok && context.mounted) Navigator.pop(context);
                 },
-          child: Text(saving ? 'Saving…' : 'Save Instagram alert'),
+          child: Text(saving ? 'Saving…' : 'Save distraction app'),
         ),
       ],
     ),

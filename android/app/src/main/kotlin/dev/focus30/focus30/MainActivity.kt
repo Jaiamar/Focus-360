@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "hasUsageAccess" -> result.success(InstagramUsageMonitor.hasAccess(this))
+                    "installedApps" -> result.success(InstagramUsageMonitor.installedApps(this))
                     "openUsageSettings" -> {
                         try {
                             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -24,16 +25,19 @@ class MainActivity : FlutterActivity() {
                     "configure" -> {
                         val enabled = call.argument<Boolean>("enabled") ?: false
                         val limit = call.argument<Int>("limitMinutes") ?: 60
+                        val packageName = call.argument<String>("packageName") ?: "com.instagram.android"
+                        val appName = call.argument<String>("appName") ?: "Instagram"
                         if (limit != 30 && limit != 60) {
                             result.error("invalid_limit", "Choose 30 or 60 minutes.", null)
                         } else {
-                            InstagramUsageMonitor.configure(this, enabled, limit)
+                            InstagramUsageMonitor.configure(this, enabled, limit, packageName, appName)
                             result.success(null)
                         }
                     }
                     "minutesToday" -> {
                         Thread {
-                            val minutes = InstagramUsageMonitor.minutesToday(this)
+                            val packageName = call.argument<String>("packageName") ?: "com.instagram.android"
+                            val minutes = InstagramUsageMonitor.minutesToday(this, packageName)
                             runOnUiThread { result.success(minutes) }
                         }.start()
                     }

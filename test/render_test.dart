@@ -36,6 +36,7 @@ void main() {
       );
       c.data = AppData()
         ..onboarded = true
+        ..tourSeen = true
         ..notificationPrompted = true
         ..userName = 'Asha'
         ..theme = 'light'

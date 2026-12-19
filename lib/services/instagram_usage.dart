@@ -15,17 +15,36 @@ class InstagramUsageService {
     if (supported) await _channel.invokeMethod<void>('openUsageSettings');
   }
 
-  Future<void> configure(bool enabled, int limitMinutes) async {
+  Future<List<Map<String, String>>> installedApps() async {
+    if (!supported) return [];
+    final raw = await _channel.invokeListMethod<dynamic>('installedApps') ?? [];
+    return raw.map((entry) => Map<String, String>.from(entry as Map)).toList();
+  }
+
+  Future<void> configure(
+    bool enabled,
+    int limitMinutes, {
+    String packageName = 'com.instagram.android',
+    String appName = 'Instagram',
+  }) async {
     if (supported) {
       await _channel.invokeMethod<void>('configure', {
         'enabled': enabled,
         'limitMinutes': limitMinutes,
+        'packageName': packageName,
+        'appName': appName,
       });
     }
   }
 
-  Future<int> minutesToday() async =>
-      supported ? await _channel.invokeMethod<int>('minutesToday') ?? 0 : 0;
+  Future<int> minutesToday([
+    String packageName = 'com.instagram.android',
+  ]) async => supported
+      ? await _channel.invokeMethod<int>('minutesToday', {
+              'packageName': packageName,
+            }) ??
+            0
+      : 0;
 
   Future<void> checkNow() async {
     if (supported) await _channel.invokeMethod<void>('checkNow');

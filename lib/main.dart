@@ -20,6 +20,7 @@ import 'ui/habits.dart';
 import 'ui/focus.dart';
 import 'ui/progress.dart';
 import 'ui/more.dart';
+import 'ui/app_tour.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -180,11 +181,16 @@ class _Focus30AppState extends ConsumerState<Focus30App>
   void scheduleInstagram() {
     if (c.busy || !instagramUsage.supported) return;
     final signature =
-        '${c.data.instagramAlerts}/${c.data.instagramLimitMinutes}';
+        '${c.data.instagramAlerts}/${c.data.instagramLimitMinutes}/${c.data.distractionPackage}/${c.data.distractionName}';
     if (instagramSignature == signature) return;
     instagramSignature = signature;
     instagramUsage
-        .configure(c.data.instagramAlerts, c.data.instagramLimitMinutes)
+        .configure(
+          c.data.instagramAlerts,
+          c.data.instagramLimitMinutes,
+          packageName: c.data.distractionPackage,
+          appName: c.data.distractionName,
+        )
         .catchError((_) => instagramSignature = null);
   }
 
@@ -259,6 +265,7 @@ class AppShell extends StatelessWidget {
     if (!c.data.onboarded || c.data.userName.trim().isEmpty) {
       return Onboarding(c: c);
     }
+    if (!c.data.tourSeen) return AppTour(c: c);
     final index = destinations.indexWhere((d) => d.$3 == section),
         selected = index < 0 ? 0 : index;
     final page = switch (selected) {

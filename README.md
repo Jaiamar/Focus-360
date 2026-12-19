@@ -4,7 +4,7 @@ An Android-first Flutter routine tracker based on `Focus30_App_Development_Docum
 
 ## Download for Android
 
-**[Download FOCUS 360 v1.4.0 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.4.0/Focus-360-v1.4.0.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
+**[Download FOCUS 360 v1.5.0 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.5.0/Focus-360-v1.5.0.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
 
 Open the APK on your Android phone to install it. If Android asks, allow your browser or file manager to install apps. This is a directly distributed APK, not a Play Store release. If Android accepts it as an update, your existing app data is kept.
 
@@ -17,7 +17,7 @@ Open the APK on your Android phone to install it. If Android asks, allow your br
 5. In **Progress**, select a single day, 7/30 days, challenge, or custom range. The page shows completed, missed, pending, upcoming and excused counts, a habit summary, and expandable daily entries. The monthly Daily momentum calendar turns a darker green as more habits are completed each day. Tap any habit in the summary to see a month calendar of its completed, missed, pending, upcoming and unscheduled days. For a single date, use the same From and To date. For a duration, choose the start and enter the number of calendar days. Future dates, including a custom end date, show scheduled habits as Upcoming and do not lower the completion rate.
 6. Tap **Share progress** to preview and open the device share sheet. **Save PDF**, **Export CSV**, and **Copy report** include every scheduled habit, its status, goal and recorded value in the selected range. Progress reports exclude private notes, journal content and ratings; the full JSON backup includes those private records.
 
-After setup, the app asks whether to allow habit notifications. If allowed, each selected habit has an alert at its scheduled time; individual alerts and quiet hours are editable in Settings. On Android, Settings also offers an optional Instagram time alert after 30 minutes or 1 hour of cumulative daily use (default 1 hour). Turn it on and grant Android Usage Access separately. Android checks about every 15 minutes, so the alert may arrive later than the exact limit. Usage is counted on the device and is not uploaded.
+After setup, a short tour introduces Today, Habits, Focus, Progress, and Settings. Reopen it from Settings at any time. The app asks whether to allow habit notifications. If allowed, each selected habit has an alert at its scheduled time; individual alerts and quiet hours are editable in Settings. On Android, choose an installed distraction app in Settings to see its screen time today and optionally receive an alert after 30 minutes or 1 hour of daily use (default 1 hour). Grant Android Usage Access separately. Android checks about every 15 minutes, so the alert may arrive later than the exact limit. Usage is counted on the device and is not uploaded.
 
 Also included: an editable name in Settings, a recoverable focus timer, reading library with session pages, private reflection drafts and optional ratings, light/dark/system themes, streaks, and validated full JSON backup/restore.
 Google sign-in is optional during onboarding and in Settings. It can fill in your name, but habits and progress remain on this device; account sync is not available yet. Configure the matching Firebase Android app, Google sign-in provider, and signing certificate fingerprints before building your own APK.

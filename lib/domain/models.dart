@@ -347,6 +347,9 @@ class AppData {
   bool onboarded = false, reminders = false, notificationPrompted = false;
   bool instagramAlerts = false;
   int instagramLimitMinutes = 60;
+  String distractionPackage = 'com.instagram.android';
+  String distractionName = 'Instagram';
+  bool tourSeen = false;
   int quietStart = 0, quietEnd = 0;
   String today(DateTime now) =>
       dateKey(tz.TZDateTime.from(now, tz.getLocation(zone)));
@@ -416,6 +419,9 @@ class AppData {
     'notificationPrompted': notificationPrompted,
     'instagramAlerts': instagramAlerts,
     'instagramLimitMinutes': instagramLimitMinutes,
+    'distractionPackage': distractionPackage,
+    'distractionName': distractionName,
+    'tourSeen': tourSeen,
     'quietStart': quietStart,
     'quietEnd': quietEnd,
   };
@@ -450,6 +456,9 @@ class AppData {
     d.notificationPrompted = j['notificationPrompted'] ?? false;
     d.instagramAlerts = j['instagramAlerts'] ?? false;
     d.instagramLimitMinutes = j['instagramLimitMinutes'] ?? 60;
+    d.distractionPackage = j['distractionPackage'] ?? 'com.instagram.android';
+    d.distractionName = j['distractionName'] ?? 'Instagram';
+    d.tourSeen = j['tourSeen'] ?? (j['onboarded'] == true);
     d.quietStart = j['quietStart'];
     d.quietEnd = j['quietEnd'];
     return d;
