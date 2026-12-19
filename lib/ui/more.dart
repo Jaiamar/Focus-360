@@ -9,6 +9,7 @@ import '../services/exports.dart';
 import '../services/reminders.dart';
 import '../services/instagram_usage.dart';
 import '../services/google_account.dart';
+import '../services/drive_sync.dart';
 import 'common.dart';
 import 'journal.dart';
 import 'reading.dart';
@@ -153,8 +154,8 @@ class MorePage extends StatelessWidget {
                   ),
                   subtitle: Text(
                     googleAccount.user == null
-                        ? 'Optional account · progress is still local'
-                        : '${googleAccount.user?.email ?? ''} · cloud sync is not enabled',
+                        ? 'Optional account for Google Drive sync'
+                        : googleAccount.user?.email ?? '',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showDialog<void>(
@@ -167,7 +168,7 @@ class MorePage extends StatelessWidget {
                       ),
                       content: Text(
                         googleAccount.user == null
-                            ? 'Sign in with Google. Your existing habits and progress stay on this phone; cloud sync is not enabled yet.'
+                            ? 'Sign in with Google to use Drive sync. Your app name stays as you entered it.'
                             : 'Signing out keeps your local habits and progress on this phone.',
                       ),
                       actions: [
@@ -194,6 +195,20 @@ class MorePage extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.cloud_sync_outlined),
+                title: const Text('Google Drive sync'),
+                subtitle: const Text(
+                  'Sync this phone with your private Drive copy',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => DriveSyncEditor(c: c),
                 ),
               ),
               const Divider(),
@@ -253,9 +268,7 @@ class MorePage extends StatelessWidget {
                 leading: const Icon(Icons.hourglass_bottom_outlined),
                 title: const Text('Distraction app time'),
                 subtitle: Text(
-                  c.data.instagramAlerts
-                      ? '${c.data.distractionName} · ${c.data.instagramLimitMinutes} minute alert'
-                      : 'Choose an app · optional daily alert',
+                  '${c.data.distractionApps.length} apps · ${c.data.instagramAlerts ? '${c.data.instagramLimitMinutes} minute alerts' : 'alerts off'}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showDialog(
@@ -357,7 +370,7 @@ class MorePage extends StatelessWidget {
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: 'FOCUS 360',
-                applicationVersion: '1.5.0',
+                applicationVersion: '1.6.0',
               ),
               child: const Text('Open-source licenses'),
             ),
@@ -516,11 +529,10 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
     with WidgetsBindingObserver {
   late bool enabled;
   late int limitMinutes;
-  late String packageName;
-  late String appName;
+  late List<Map<String, String>> selected;
   List<Map<String, String>> apps = [];
   bool access = false;
-  int? usedToday;
+  Map<String, int> usedToday = {};
   bool saving = false;
 
   @override
@@ -529,8 +541,9 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
     WidgetsBinding.instance.addObserver(this);
     enabled = widget.c.data.instagramAlerts;
     limitMinutes = widget.c.data.instagramLimitMinutes;
-    packageName = widget.c.data.distractionPackage;
-    appName = widget.c.data.distractionName;
+    selected = widget.c.data.distractionApps
+        .map((a) => Map<String, String>.from(a))
+        .toList();
     loadApps();
     refreshAccess();
   }
@@ -548,9 +561,13 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
 
   Future<void> refreshAccess() async {
     final granted = await instagramUsage.hasAccess();
-    final minutes = granted
-        ? await instagramUsage.minutesToday(packageName)
-        : null;
+    final minutes = <String, int>{};
+    if (granted) {
+      for (final app in selected) {
+        final packageName = app['package']!;
+        minutes[packageName] = await instagramUsage.minutesToday(packageName);
+      }
+    }
     if (mounted) {
       setState(() {
         access = granted;
@@ -571,21 +588,25 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'Choose an installed app to see its screen time today. You can also get one notification when it reaches your daily limit.',
+          'Add apps to see their screen time today. You can also get a separate alert when each app reaches your daily limit.',
         ),
         const SizedBox(height: 12),
         if (apps.isEmpty)
           const Text('Loading installed apps…')
-        else
+        else if (apps.any(
+          (a) => !selected.any((s) => s['package'] == a['package']),
+        ))
           DropdownButtonFormField<String>(
-            key: ValueKey(packageName),
-            initialValue: apps.any((a) => a['package'] == packageName)
-                ? packageName
-                : null,
+            key: ValueKey(selected.length),
+            initialValue: null,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Distraction app'),
+            decoration: const InputDecoration(
+              labelText: 'Add a distraction app',
+            ),
             items: [
-              for (final app in apps)
+              for (final app in apps.where(
+                (a) => !selected.any((s) => s['package'] == a['package']),
+              ))
                 DropdownMenuItem(
                   value: app['package'],
                   child: Text(
@@ -597,12 +618,28 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
             onChanged: (value) {
               final selected = apps.firstWhere((a) => a['package'] == value);
               setState(() {
-                packageName = value!;
-                appName = selected['name'] ?? 'App';
-                usedToday = null;
+                this.selected.add(selected);
               });
               refreshAccess();
             },
+          ),
+        for (final app in selected)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(app['name'] ?? 'App'),
+            subtitle: Text(
+              access
+                  ? '${usedToday[app['package']] ?? 0} minutes today'
+                  : 'Usage Access needed',
+            ),
+            trailing: IconButton(
+              tooltip: 'Remove ${app['name'] ?? 'app'}',
+              icon: const Icon(Icons.close),
+              onPressed: () => setState(
+                () =>
+                    selected.removeWhere((a) => a['package'] == app['package']),
+              ),
+            ),
           ),
         const SizedBox(height: 12),
         SwitchListTile(
@@ -622,9 +659,7 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
           onChanged: (value) => setState(() => limitMinutes = value!),
         ),
         const SizedBox(height: 16),
-        if (access)
-          Text('$appName today: ${usedToday ?? 0} minutes')
-        else ...[
+        if (!access) ...[
           const Text(
             'To see app screen time, allow FOCUS 360 in Android Usage Access settings. This is separate from notification permission.',
           ),
@@ -647,8 +682,8 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
               : () async {
                   setState(() => saving = true);
                   final ok = await perform(context, () async {
-                    if (!apps.any((a) => a['package'] == packageName)) {
-                      throw StateError('Choose an installed app first.');
+                    if (enabled && selected.isEmpty) {
+                      throw StateError('Add at least one app first.');
                     }
                     if (enabled && !await instagramUsage.hasAccess()) {
                       throw StateError(
@@ -663,14 +698,14 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
                     await widget.c.change((d) {
                       d.instagramAlerts = enabled;
                       d.instagramLimitMinutes = limitMinutes;
-                      d.distractionPackage = packageName;
-                      d.distractionName = appName;
+                      d.distractionApps = selected
+                          .map((a) => Map<String, String>.from(a))
+                          .toList();
                     });
                     await instagramUsage.configure(
                       enabled,
                       limitMinutes,
-                      packageName: packageName,
-                      appName: appName,
+                      apps: selected,
                     );
                     if (enabled) await instagramUsage.checkNow();
                   });
@@ -681,6 +716,119 @@ class _InstagramAlertEditorState extends State<InstagramAlertEditor>
                 },
           child: Text(saving ? 'Saving…' : 'Save distraction app'),
         ),
+      ],
+    ),
+  );
+}
+
+class DriveSyncEditor extends StatefulWidget {
+  const DriveSyncEditor({required this.c, super.key});
+  final AppController c;
+  @override
+  State<DriveSyncEditor> createState() => _DriveSyncEditorState();
+}
+
+class _DriveSyncEditorState extends State<DriveSyncEditor> {
+  bool working = false;
+  String? result;
+
+  Future<void> sync() async {
+    setState(() {
+      working = true;
+      result = null;
+    });
+    final ok = await perform(context, () async {
+      if (widget.c.data.timer != null) {
+        throw StateError(
+          'Save or discard the active focus timer before syncing.',
+        );
+      }
+      if (googleAccount.user == null) {
+        throw StateError('Sign in with Google first.');
+      }
+      final remote = await driveSync.read();
+      if (!mounted) return;
+      if (remote == null) {
+        await driveSync.write(widget.c.data);
+        if (mounted) {
+          setState(() => result = 'Your routine is now saved in Google Drive.');
+        }
+        return;
+      }
+      final localData = jsonEncode(widget.c.data.toJson(transient: false));
+      final driveData = jsonEncode(remote.data.toJson(transient: false));
+      if (localData == driveData) {
+        setState(() => result = 'This phone and Google Drive are up to date.');
+        return;
+      }
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Choose which copy to keep'),
+          content: Text(
+            'This phone and Google Drive have different routines. The Drive copy was saved ${remote.modified?.toLocal().toString().split('.').first ?? 'earlier'}. Choosing a copy replaces the other one, including private journal entries.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'drive'),
+              child: const Text('Use Drive copy'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, 'phone'),
+              child: const Text('Use this phone'),
+            ),
+          ],
+        ),
+      );
+      if (choice == 'phone') {
+        await driveSync.write(widget.c.data, fileId: remote.id);
+        if (mounted) {
+          setState(() => result = 'Google Drive now has this phone’s routine.');
+        }
+      } else if (choice == 'drive') {
+        remote.data.notificationPrompted = widget.c.data.notificationPrompted;
+        remote.data.usagePrompted = widget.c.data.usagePrompted;
+        remote.data.tourSeen = widget.c.data.tourSeen;
+        await widget.c.replace(remote.data);
+        await widget.c.ensureDates();
+        await reminders.reconcile(widget.c.data, widget.c.clock());
+        if (mounted) {
+          setState(() => result = 'This phone now has the Drive routine.');
+        }
+      }
+    });
+    if (mounted) setState(() => working = false);
+    if (!ok && mounted) setState(() => result = null);
+  }
+
+  @override
+  Widget build(BuildContext context) => EditorDialog(
+    title: 'Google Drive sync',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Sync your habits, progress, and journal with a private copy in your Google Drive. Tap Sync now on each device after making changes. If the copies differ, you choose which one to keep.',
+        ),
+        const SizedBox(height: 16),
+        Text(
+          googleAccount.user?.email ?? 'Sign in with Google in Settings first.',
+        ),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          onPressed: working ? null : sync,
+          icon: const Icon(Icons.sync),
+          label: Text(working ? 'Syncing…' : 'Sync now'),
+        ),
+        if (result != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(result!),
+          ),
       ],
     ),
   );

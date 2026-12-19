@@ -17,6 +17,17 @@ void main() {
     expect(daysBetween('2026-03-07', '2026-03-09'), 2);
     expect(() => parseDay('2026-02-30'), throwsFormatException);
   });
+  test('older single distraction choice becomes a tracked app', () {
+    final old = AppData().toJson()..remove('distractionApps');
+    old['distractionPackage'] = 'com.instagram.android';
+    old['distractionName'] = 'Instagram';
+    final migrated = AppData.fromJson(old);
+    expect(migrated.distractionApps, [
+      {'package': 'com.instagram.android', 'name': 'Instagram'},
+    ]);
+    migrated.distractionApps.add({'package': 'com.example.video', 'name': 'Video'});
+    expect(AppData.fromJson(migrated.toJson()).distractionApps.length, 2);
+  });
   test('challenge dates remain in fixed zone after UTC midnight and DST', () {
     final d = AppData();
     expect(d.today(DateTime.utc(2026, 12, 11, 20)), '2026-12-12');

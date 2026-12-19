@@ -27,6 +27,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal object InstagramUsageMonitor {
     private const val preferencesName = "focus360_instagram_alerts"
@@ -55,20 +57,43 @@ internal object InstagramUsageMonitor {
         ) == AppOpsManager.MODE_ALLOWED
     }
 
-    fun configure(context: Context, enabled: Boolean, limitMinutes: Int, packageName: String, appName: String) {
+    private fun selectedApps(context: Context): List<Pair<String, String>> {
         val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
-        val safePackage = installedApps(context).any { it["package"] == packageName }
-        require(!enabled || safePackage) { "Choose an installed app." }
+        val stored = preferences.getString("apps", null)
+        if (stored == null) return listOf(Pair(
+            preferences.getString("package_name", instagramPackage) ?: instagramPackage,
+            preferences.getString("app_name", "Instagram") ?: "Instagram"))
+        val array = JSONArray(stored)
+        return (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            Pair(item.getString("package"), item.getString("name"))
+        }
+    }
+
+    fun configure(context: Context, enabled: Boolean, limitMinutes: Int, apps: List<Map<String, String>>) {
+        val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+        val installed = installedApps(context).mapNotNull { it["package"] }.toSet()
+        require(apps.size <= 30 && apps.map { it["package"] }.distinct().size == apps.size &&
+            apps.all { it["package"] in installed && !it["name"].isNullOrBlank() }) {
+            "Choose installed apps."
+        }
+        val json = JSONArray()
+        apps.forEach { app -> json.put(JSONObject().put("package", app["package"])
+            .put("name", app["name"]!!.take(80))) }
+        val stored = json.toString()
         val changed = preferences.getBoolean("enabled", false) != enabled ||
             preferences.getInt("limit_minutes", 60) != limitMinutes ||
-            preferences.getString("package_name", instagramPackage) != packageName
+            preferences.getString("apps", null) != stored
         preferences.edit()
             .putBoolean("enabled", enabled)
             .putInt("limit_minutes", limitMinutes)
-            .putString("package_name", packageName)
-            .putString("app_name", appName.take(80))
+            .putString("apps", stored)
             .apply()
-        if (changed) preferences.edit().remove("last_alert_day").apply()
+        if (changed) {
+            preferences.all.keys.filter { it.startsWith("last_alert_") }.forEach {
+                preferences.edit().remove(it).apply()
+            }
+        }
         val manager = WorkManager.getInstance(context)
         if (enabled) {
             val work = PeriodicWorkRequestBuilder<InstagramUsageWorker>(15, TimeUnit.MINUTES).build()
@@ -77,8 +102,8 @@ internal object InstagramUsageMonitor {
         } else {
             manager.cancelUniqueWork(workName)
             manager.cancelUniqueWork(immediateWorkName)
-            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                .cancel(notificationId)
+            val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            apps.forEach { notifications.cancel(notificationIdFor(it["package"]!!)) }
             preferences.edit().remove("last_alert_day").apply()
         }
     }
@@ -131,6 +156,9 @@ internal object InstagramUsageMonitor {
         return (totalMillis / TimeUnit.MINUTES.toMillis(1)).toInt()
     }
 
+    private fun notificationIdFor(packageName: String): Int =
+        notificationId + (packageName.hashCode() and 0x3fffffff)
+
     fun alertIfNeeded(context: Context) {
         val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
         if (!preferences.getBoolean("enabled", false) || !hasAccess(context)) return
@@ -141,11 +169,7 @@ internal object InstagramUsageMonitor {
         val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (!notifications.areNotificationsEnabled()) return
         val limit = preferences.getInt("limit_minutes", 60)
-        val packageName = preferences.getString("package_name", instagramPackage) ?: instagramPackage
-        val appName = preferences.getString("app_name", "Instagram") ?: "Instagram"
-        if (minutesToday(context, packageName) < limit) return
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        if (preferences.getString("last_alert_day", null) == day) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             notifications.createNotificationChannel(
                 NotificationChannel(channelId, "Distraction app alerts", NotificationManager.IMPORTANCE_DEFAULT)
@@ -157,16 +181,20 @@ internal object InstagramUsageMonitor {
             context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val label = if (limit == 30) "30 minutes" else "1 hour"
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("$appName time check")
-            .setContentText("You have used $appName for at least $label today.")
-            .setContentIntent(pending)
-            .setAutoCancel(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .build()
-        notifications.notify(notificationId, notification)
-        preferences.edit().putString("last_alert_day", day).apply()
+        selectedApps(context).forEach { (packageName, appName) ->
+            val alertKey = "last_alert_$packageName"
+            if (preferences.getString(alertKey, null) == day || minutesToday(context, packageName) < limit) return@forEach
+            val notification = NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("$appName time check")
+                .setContentText("You have used $appName for at least $label today.")
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .build()
+            notifications.notify(notificationIdFor(packageName), notification)
+            preferences.edit().putString(alertKey, day).apply()
+        }
     }
 }
 

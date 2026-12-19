@@ -349,7 +349,9 @@ class AppData {
   int instagramLimitMinutes = 60;
   String distractionPackage = 'com.instagram.android';
   String distractionName = 'Instagram';
+  List<Map<String, String>> distractionApps = [];
   bool tourSeen = false;
+  bool usagePrompted = false;
   int quietStart = 0, quietEnd = 0;
   String today(DateTime now) =>
       dateKey(tz.TZDateTime.from(now, tz.getLocation(zone)));
@@ -421,7 +423,9 @@ class AppData {
     'instagramLimitMinutes': instagramLimitMinutes,
     'distractionPackage': distractionPackage,
     'distractionName': distractionName,
+    'distractionApps': distractionApps,
     'tourSeen': tourSeen,
+    'usagePrompted': usagePrompted,
     'quietStart': quietStart,
     'quietEnd': quietEnd,
   };
@@ -458,7 +462,17 @@ class AppData {
     d.instagramLimitMinutes = j['instagramLimitMinutes'] ?? 60;
     d.distractionPackage = j['distractionPackage'] ?? 'com.instagram.android';
     d.distractionName = j['distractionName'] ?? 'Instagram';
+    d.distractionApps = j['distractionApps'] == null
+        ? (j.containsKey('distractionPackage')
+              ? [
+                  {'package': d.distractionPackage, 'name': d.distractionName},
+                ]
+              : [])
+        : (j['distractionApps'] as List)
+              .map((e) => Map<String, String>.from(e as Map))
+              .toList();
     d.tourSeen = j['tourSeen'] ?? (j['onboarded'] == true);
+    d.usagePrompted = j['usagePrompted'] ?? (j['onboarded'] == true);
     d.quietStart = j['quietStart'];
     d.quietEnd = j['quietEnd'];
     return d;

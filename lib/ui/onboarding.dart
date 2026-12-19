@@ -140,13 +140,9 @@ class _OnboardingState extends State<Onboarding> {
                               : () async {
                                   setState(() => saving = true);
                                   try {
-                                    final account = await googleAccount
-                                        .signIn();
+                                    await googleAccount.signIn();
                                     if (mounted) {
                                       setState(() {
-                                        userName.text =
-                                            account.displayName ??
-                                            userName.text;
                                         error = null;
                                       });
                                     }
@@ -166,7 +162,7 @@ class _OnboardingState extends State<Onboarding> {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          'Google sign-in is optional. Your routine stays on this device until cloud sync is added.',
+                          'Google sign-in is optional. Enter the name you want to use in this app.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 12),
                         ),

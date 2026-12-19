@@ -24,15 +24,13 @@ class InstagramUsageService {
   Future<void> configure(
     bool enabled,
     int limitMinutes, {
-    String packageName = 'com.instagram.android',
-    String appName = 'Instagram',
+    List<Map<String, String>> apps = const [],
   }) async {
     if (supported) {
       await _channel.invokeMethod<void>('configure', {
         'enabled': enabled,
         'limitMinutes': limitMinutes,
-        'packageName': packageName,
-        'appName': appName,
+        'apps': apps,
       });
     }
   }

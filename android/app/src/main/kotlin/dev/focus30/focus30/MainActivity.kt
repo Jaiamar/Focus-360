@@ -25,12 +25,11 @@ class MainActivity : FlutterActivity() {
                     "configure" -> {
                         val enabled = call.argument<Boolean>("enabled") ?: false
                         val limit = call.argument<Int>("limitMinutes") ?: 60
-                        val packageName = call.argument<String>("packageName") ?: "com.instagram.android"
-                        val appName = call.argument<String>("appName") ?: "Instagram"
+                        val apps = call.argument<List<Map<String, String>>>("apps") ?: emptyList()
                         if (limit != 30 && limit != 60) {
                             result.error("invalid_limit", "Choose 30 or 60 minutes.", null)
                         } else {
-                            InstagramUsageMonitor.configure(this, enabled, limit, packageName, appName)
+                            InstagramUsageMonitor.configure(this, enabled, limit, apps)
                             result.success(null)
                         }
                     }

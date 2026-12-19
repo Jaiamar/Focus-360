@@ -58,6 +58,9 @@ void main() {
       expect(find.text('Stay on time with your habits?'), findsOneWidget);
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
+      expect(find.text('Track a distraction app?'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
       expect(find.text('Today’s routine'), findsOneWidget);
       expect(tester.takeException(), isNull);
       for (final name in ['Wake up early', 'Book reading', 'No added sugar']) {

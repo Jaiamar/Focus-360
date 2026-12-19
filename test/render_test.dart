@@ -38,6 +38,7 @@ void main() {
         ..onboarded = true
         ..tourSeen = true
         ..notificationPrompted = true
+        ..usagePrompted = true
         ..userName = 'Asha'
         ..theme = 'light'
         ..habits = defaultHabits('2026-12-11')
