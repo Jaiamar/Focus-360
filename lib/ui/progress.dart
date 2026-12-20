@@ -26,6 +26,12 @@ class _ProgressPageState extends State<ProgressPage> {
     super.initState();
     end = c.today;
     start = shiftDay(end, -6);
+    final challengeStart = c.data.activeChallenge?.start;
+    if (challengeStart != null &&
+        challengeStart.compareTo(start) > 0 &&
+        challengeStart.compareTo(end) <= 0) {
+      start = challengeStart;
+    }
   }
 
   @override
@@ -47,6 +53,12 @@ class _ProgressPageState extends State<ProgressPage> {
         }
       } else {
         start = shiftDay(end, value == '30 days' ? -29 : -6);
+        final challengeStart = c.data.activeChallenge?.start;
+        if (challengeStart != null &&
+            challengeStart.compareTo(start) > 0 &&
+            challengeStart.compareTo(end) <= 0) {
+          start = challengeStart;
+        }
       }
       days.text = '${daysBetween(start, end) + 1}';
     });
@@ -312,9 +324,20 @@ class _ProgressPageState extends State<ProgressPage> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
-              for (var i = 0; i < report.duration && i < daysShown; i++)
-                dayDetails(report, shiftDay(end, -i)),
-              if (report.duration > daysShown)
+              if (report.items.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Text('No activity in this date range.'),
+                ),
+              for (final day
+                  in report.items
+                      .map((o) => o.day)
+                      .toSet()
+                      .toList()
+                      .reversed
+                      .take(daysShown))
+                dayDetails(report, day),
+              if (report.items.map((o) => o.day).toSet().length > daysShown)
                 TextButton.icon(
                   onPressed: () => setState(() => daysShown += 30),
                   icon: const Icon(Icons.expand_more),

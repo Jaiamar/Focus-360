@@ -56,13 +56,6 @@ class _BootstrapState extends State<Bootstrap> {
       db = AppDatabase();
       final c = AppController(db!);
       await c.load();
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        try {
-          await googleAccount.initialize();
-        } catch (_) {
-          // Offline habit tracking remains available if Firebase cannot start.
-        }
-      }
       if (!c.data.onboarded) {
         try {
           final local = await FlutterTimezone.getLocalTimezone();
@@ -73,6 +66,13 @@ class _BootstrapState extends State<Bootstrap> {
         }
       }
       if (mounted) setState(() => controller = c);
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        unawaited(
+          googleAccount.initialize().catchError((_) {
+            // Google services must never hold up the local routine.
+          }),
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -93,13 +93,27 @@ class _BootstrapState extends State<Bootstrap> {
     }
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: appTheme(Brightness.light),
+      theme: appTheme(Brightness.dark),
       home: Scaffold(
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
             child: error == null
-                ? const CircularProgressIndicator()
+                ? const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.track_changes_rounded, size: 56),
+                      SizedBox(height: 16),
+                      Text(
+                        'FOCUS 360',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 3,
+                        ),
+                      ),
+                    ],
+                  )
                 : Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
@@ -160,6 +174,7 @@ class _Focus30AppState extends ConsumerState<Focus30App>
     );
     c.addListener(scheduleReminders);
     c.addListener(scheduleInstagram);
+    googleAccount.addListener(refreshGoogleUi);
     midnightCheck = Timer.periodic(
       const Duration(minutes: 1),
       (_) => refresh(),
@@ -176,6 +191,10 @@ class _Focus30AppState extends ConsumerState<Focus30App>
     reminders.reconcile(c.data, c.clock()).catchError((_) {
       reminderSignature = null;
     });
+  }
+
+  void refreshGoogleUi() {
+    if (mounted) setState(() {});
   }
 
   void scheduleInstagram() {
@@ -224,6 +243,7 @@ class _Focus30AppState extends ConsumerState<Focus30App>
     WidgetsBinding.instance.removeObserver(this);
     c.removeListener(scheduleReminders);
     c.removeListener(scheduleInstagram);
+    googleAccount.removeListener(refreshGoogleUi);
     midnightCheck?.cancel();
     router.dispose();
     super.dispose();
