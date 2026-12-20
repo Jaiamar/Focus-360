@@ -370,7 +370,7 @@ class MorePage extends StatelessWidget {
               onPressed: () => showLicensePage(
                 context: context,
                 applicationName: 'FOCUS 360',
-                applicationVersion: '1.6.1',
+                applicationVersion: '1.6.2',
               ),
               child: const Text('Open-source licenses'),
             ),
@@ -461,6 +461,21 @@ class _ReminderEditorState extends State<ReminderEditor> {
         const Text(
           'Set the same start and end time to turn quiet hours off. Habit alerts are scheduled 7 days ahead and refreshed when you open the app. They are not alarm-clock alerts.',
           style: TextStyle(fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: reminders.supported
+              ? () => perform(context, () async {
+                  if (!await reminders.requestPermission()) {
+                    throw StateError(
+                      'Allow notifications in Android settings first.',
+                    );
+                  }
+                  await reminders.showTest();
+                })
+              : null,
+          icon: const Icon(Icons.notifications_active_outlined),
+          label: const Text('Send test notification'),
         ),
         const SizedBox(height: 20),
         FilledButton(

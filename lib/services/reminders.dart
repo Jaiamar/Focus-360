@@ -33,6 +33,20 @@ List<Occurrence> scheduledHabitAlerts(AppData data, String today) {
 }
 
 class ReminderService {
+  static const habitChannelId = 'routine_alerts_v2';
+  static const habitDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      habitChannelId,
+      'Habit reminders',
+      channelDescription: 'Audible alerts for scheduled habits',
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: true,
+      enableVibration: true,
+      visibility: NotificationVisibility.private,
+    ),
+    iOS: DarwinNotificationDetails(presentSound: true),
+  );
   Future<void> _pending = Future.value();
   final plugin = FlutterLocalNotificationsPlugin();
   bool initialized = false;
@@ -48,7 +62,7 @@ class ReminderService {
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
-          requestSoundPermission: false,
+          requestSoundPermission: true,
         ),
       ),
     );
@@ -70,7 +84,7 @@ class ReminderService {
             .resolvePlatformSpecificImplementation<
               IOSFlutterLocalNotificationsPlugin
             >()
-            ?.requestPermissions(alert: true, badge: false, sound: false) ??
+            ?.requestPermissions(alert: true, badge: false, sound: true) ??
         false;
   }
 
@@ -104,22 +118,21 @@ class ReminderService {
         scheduledDate: date,
         title: occurrence.habit.name,
         body: 'It is time for your scheduled habit.',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'routine',
-            'Routine check-ins',
-            channelDescription: 'Alerts for scheduled habits',
-            importance: Importance.defaultImportance,
-            priority: Priority.defaultPriority,
-            playSound: false,
-            enableVibration: false,
-            visibility: NotificationVisibility.private,
-          ),
-          iOS: DarwinNotificationDetails(presentSound: false),
-        ),
+        notificationDetails: habitDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
+  }
+
+  Future<void> showTest() async {
+    if (!supported) return;
+    await init();
+    await plugin.show(
+      id: 99,
+      title: 'FOCUS 360 reminder test',
+      body: 'Habit reminders should make a sound and show a banner.',
+      notificationDetails: habitDetails,
+    );
   }
 
   Future<void> cancel() async {

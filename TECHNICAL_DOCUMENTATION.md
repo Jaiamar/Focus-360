@@ -1,6 +1,6 @@
 # FOCUS 360: Technical Architecture and Implementation
 
-This document describes the implementation in version **1.6.1+14**. The application is an Android-first Flutter routine tracker. Its primary data store is local SQLite. Google sign-in and user-initiated Google Drive sync are optional. The Android application ID is `dev.focus30.focus30` for compatibility with earlier installations, although the product name is FOCUS 360.
+This document describes the implementation in version **1.6.2+15**. The application is an Android-first Flutter routine tracker. Its primary data store is local SQLite. Google sign-in and user-initiated Google Drive sync are optional. The Android application ID is `dev.focus30.focus30` for compatibility with earlier installations, although the product name is FOCUS 360.
 
 ## 1. Scope and behavior
 
@@ -87,7 +87,7 @@ The timer stores accumulated elapsed seconds and an optional wall-clock anchor. 
 
 ### 4.5 Habit reminders
 
-The Flutter notification service selects incomplete, non-excused occurrences for the next seven days. It removes entries in the user's quiet-hours interval, including intervals crossing midnight, converts scheduled local times with the selected timezone, cancels stale pending notifications and schedules the new set. Android scheduling is inexact and the app refreshes on open or resume; alert delivery is subject to OS scheduling and battery policy.
+The Flutter notification service selects incomplete, non-excused occurrences for the next seven days. It removes entries in the user's quiet-hours interval, including intervals crossing midnight, converts scheduled local times with the selected timezone, cancels stale pending notifications and schedules the new set. Android uses a high-importance notification channel with default sound, vibration and heads-up presentation. A new channel ID replaces the old silent channel because Android does not allow an app to raise an existing channel's importance. Settings includes an immediate test notification. Scheduling remains inexact and the app refreshes on open or resume; sound and banners still depend on the user's channel, Do Not Disturb and device settings.
 
 ### 4.6 Distraction-app usage
 

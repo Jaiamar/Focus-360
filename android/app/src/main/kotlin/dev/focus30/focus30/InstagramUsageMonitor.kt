@@ -34,7 +34,7 @@ internal object InstagramUsageMonitor {
     private const val preferencesName = "focus360_instagram_alerts"
     private const val workName = "focus360_instagram_check"
     private const val immediateWorkName = "focus360_instagram_check_now"
-    private const val channelId = "instagram_time"
+    private const val channelId = "distraction_time_v2"
     private const val notificationId = 36010
     private const val instagramPackage = "com.instagram.android"
 
@@ -172,7 +172,8 @@ internal object InstagramUsageMonitor {
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             notifications.createNotificationChannel(
-                NotificationChannel(channelId, "Distraction app alerts", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(channelId, "Distraction app alerts", NotificationManager.IMPORTANCE_HIGH)
+                    .apply { enableVibration(true) }
             )
         }
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -186,6 +187,7 @@ internal object InstagramUsageMonitor {
             if (preferences.getString(alertKey, null) == day || minutesToday(context, packageName) < limit) return@forEach
             val notification = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notification)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentTitle("$appName time check")
                 .setContentText("You have used $appName for at least $label today.")
                 .setContentIntent(pending)
