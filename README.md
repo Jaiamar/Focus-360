@@ -2,6 +2,8 @@
 
 An Android-first Flutter routine tracker based on `Focus30_App_Development_Documentation.md`, with customizable routines and progress sharing for an exact date range or start date plus duration.
 
+For the complete implementation, data model, algorithms, integrations and build process, see [Technical Architecture and Implementation](TECHNICAL_DOCUMENTATION.md).
+
 ## Download for Android
 
 **[Download FOCUS 360 v1.6.1 APK](https://github.com/Jaiamar/Focus-360/releases/download/v1.6.1/Focus-360-v1.6.1.apk)** · [See all releases](https://github.com/Jaiamar/Focus-360/releases)
@@ -62,15 +64,7 @@ The variable is test-only; the Android app bundles SQLite. Tests cover inclusive
 
 ## Architecture
 
-- `lib/domain/`: typed models, calendar rules, status, streaks and reports.
-- `lib/data/`: Drift/SQLite schema, incremental transactional persistence and backup validation.
-- `lib/app/controller.dart`: serialized state mutations; save failures retain prior state.
-- `lib/ui/`: five primary screens and their editors.
-- `lib/services/`: user-initiated sharing/export and optional mobile reminders.
-- `test/`: domain, repository, widget and rendering checks.
-- `tool/`: reproducible icon generation and web database worker source.
-
-SQLite uses separate habit, occurrence, session, book, reflection and settings tables. Primary keys, unique habit/date keys, foreign keys, indexes and transactions protect relationships. Typed entity payloads store occurrence snapshots and metadata; this is a compact schema rather than the specification's fully normalized table-per-concept design. Only changed records are written. A new schema version requires an explicit migration; failures never trigger an automatic wipe.
+The app has a Flutter presentation layer, an `AppController` for state changes, domain models and report calculations, and a Drift/SQLite repository. Optional integrations include Firebase Auth, manual Google Drive sync, local habit reminders and a Kotlin Android usage monitor. See [Technical Architecture and Implementation](TECHNICAL_DOCUMENTATION.md) for schemas, algorithms and data flows.
 
 Rebuild generated assets when their sources change:
 
@@ -82,14 +76,8 @@ dart run tool/generate_brand_assets.dart
 
 `--force-jit` avoids a build_runner AOT/build-hooks incompatibility in this Dart SDK. SQLite WASM matches sqlite3 2.9.4. Drift is pinned to 2.31.0 and image to 4.5.4 for this toolchain. Font license: `assets/fonts/LICENSE.txt`.
 
-## Privacy and remaining release work
+## Privacy and release limits
 
-- No account, backend, analytics, ads or automatic progress uploads. Data is local and **not separately encrypted by the app**. Full JSON backups are readable and explicitly include private reflections.
-- Android cloud backup/device transfer of app data is excluded. Debug builds include Flutter's development network permission; verify the final release manifest for distribution.
-- Habit notifications are optional, inexact and respect cross-midnight quiet hours. Seven days of alerts are scheduled and refreshed on open/resume. Instagram Usage Access is separate and optional; its background checks run at roughly 15-minute intervals and can be delayed by battery restrictions. Timer state survives restart, but there is no background timer-completion alarm.
-- The browser build compiles; live browser inspection was not performed because browser access was declined. Rendering checks exercise Flutter screens without browser network access.
-- iOS/Windows project scaffolding is included, but those native builds and OS-specific share/notification flows have not been verified. Physical-device accessibility, force-stop/reboot reminder delivery, five-year performance and signed store release acceptance remain release checks.
-- This version uses 24-hour schedules and Monday-first calendars. Per-challenge timezone changes, configurable week start, localization, standalone manual book-session/reread workflows, session date reassignment, focus-rating trend charts and the deferred-final-report grace banner remain follow-up items from the longer specification. Journal ratings are saved and editable but are not medical or productivity scores.
-- There is no cloud sync, app lock, widget or automatic app blocking. Native sharing uses the user's installed share targets; the user chooses the recipient.
+The core routine remains local and works offline. Google sign-in and manual Google Drive sync are optional. A Drive copy and full JSON backup include private journal content and are **not separately encrypted by this app**; progress reports exclude private notes. Reset clears local data but does not delete a Drive copy or exported files. Android Usage Access and notifications are optional, and usage totals stay on the device.
 
-Official references: [Flutter architecture](https://docs.flutter.dev/app-architecture/guide), [Drift web setup](https://drift.simonbinder.eu/platforms/web/), [share_plus](https://pub.dev/packages/share_plus), [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications), [file_picker](https://pub.dev/packages/file_picker).
+The downloadable APK is debug-key signed for direct distribution. Permanent release signing, store acceptance, accessibility and force-stop/reboot notification behavior require further validation. Android is the primary tested target; other native platform integrations have not received the same device testing. See [Technical Architecture and Implementation](TECHNICAL_DOCUMENTATION.md#8-security-privacy-and-release-limits) for details.
