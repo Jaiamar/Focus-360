@@ -296,8 +296,8 @@ class _TodayPageState extends State<TodayPage> {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Previous day',
-                onPressed: () => selectDate(shiftDay(day, -1)),
+                tooltip: 'Previous week',
+                onPressed: () => selectDate(shiftDay(day, -7)),
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
@@ -311,8 +311,8 @@ class _TodayPageState extends State<TodayPage> {
                 ),
               ),
               IconButton(
-                tooltip: 'Next day',
-                onPressed: () => selectDate(shiftDay(day, 1)),
+                tooltip: 'Next week',
+                onPressed: () => selectDate(shiftDay(day, 7)),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],
