@@ -22,6 +22,11 @@ class _TodayPageState extends State<TodayPage> {
   String filter = 'All';
   double dateDrag = 0;
   AppController get c => widget.c;
+  void selectDate(String date) {
+    if (date == (selected ?? c.today)) return;
+    HapticFeedback.selectionClick();
+    setState(() => selected = date);
+  }
   Future<void> toggle(Occurrence o) async {
     final markingComplete = !c.data.complete(o);
     final ok = await perform(
@@ -247,7 +252,7 @@ class _TodayPageState extends State<TodayPage> {
           action: OutlinedButton.icon(
             onPressed: () async {
               final d = await pickDate(context, day);
-              if (d != null) setState(() => selected = d);
+              if (d != null) selectDate(d);
             },
             icon: const Icon(Icons.calendar_month_outlined, size: 18),
             label: const Text('Choose date'),
@@ -285,14 +290,14 @@ class _TodayPageState extends State<TodayPage> {
           onHorizontalDragUpdate: (details) => dateDrag += details.delta.dx,
           onHorizontalDragEnd: (_) {
             if (dateDrag.abs() >= 30) {
-              setState(() => selected = shiftDay(day, dateDrag < 0 ? 7 : -7));
+              selectDate(shiftDay(day, dateDrag < 0 ? 1 : -1));
             }
           },
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Previous week',
-                onPressed: () => setState(() => selected = shiftDay(day, -7)),
+                tooltip: 'Previous day',
+                onPressed: () => selectDate(shiftDay(day, -1)),
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
@@ -306,8 +311,8 @@ class _TodayPageState extends State<TodayPage> {
                 ),
               ),
               IconButton(
-                tooltip: 'Next week',
-                onPressed: () => setState(() => selected = shiftDay(day, 7)),
+                tooltip: 'Next day',
+                onPressed: () => selectDate(shiftDay(day, 1)),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],
@@ -439,7 +444,7 @@ class _TodayPageState extends State<TodayPage> {
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => setState(() => this.selected = date),
+        onTap: () => selectDate(date),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
