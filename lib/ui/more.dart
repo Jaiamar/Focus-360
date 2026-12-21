@@ -134,6 +134,34 @@ class MorePage extends StatelessWidget {
             const SectionTitle('Your preferences'),
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: const Text('Privacy policy'),
+              subtitle: const Text('How FOCUS 360 handles your data'),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Privacy policy'),
+                  content: const SingleChildScrollView(
+                    child: Text(
+                      'Your habits, progress, focus sessions, reading records and reflections are stored on this device. Google sign-in is optional and is used to authorize Google Drive sync. Sync is manual and stores a copy, including private journal text, in your Google Drive app data folder. FOCUS 360 does not separately encrypt that copy.\n\n'
+                      'If you enable distraction tracking, Android Usage Access lets FOCUS 360 read usage duration for apps you select. It is processed on this device and is not uploaded. Habit and usage alerts are local notifications.\n\n'
+                      'Reset removes local records but does not remove Drive copies or exported backups. You can revoke Usage Access in Android settings and remove Drive data in your Google Account. Google processes sign-in and Drive requests under its own privacy terms.\n\n'
+                      'For the complete policy and contact information, see PRIVACY_POLICY.md in the FOCUS 360 project: github.com/Jaiamar/Focus-360',
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.help_outline),
               title: const Text('App tour'),
               subtitle: const Text('See how FOCUS 360 works'),

@@ -14,7 +14,6 @@ class GoogleAccountService extends ChangeNotifier {
     available = true;
     user = FirebaseAuth.instance.currentUser;
     await (_googleReady ??= GoogleSignIn.instance.initialize());
-    _account = await GoogleSignIn.instance.attemptLightweightAuthentication();
     FirebaseAuth.instance.authStateChanges().listen((next) {
       user = next;
       notifyListeners();
