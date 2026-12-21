@@ -19,6 +19,7 @@ class TodayPage extends StatefulWidget {
 class _TodayPageState extends State<TodayPage> {
   String? selected;
   String filter = 'All';
+  double dateDrag = 0;
   AppController get c => widget.c;
   Future<void> toggle(Occurrence o) async {
     final ok = await perform(
@@ -60,6 +61,7 @@ class _TodayPageState extends State<TodayPage> {
                 : a.habit.order.compareTo(b.habit.order);
           });
     final challenge = c.data.activeChallenge;
+    final streak = fullDayStreak(c.data, c.today);
     final hour = tz.TZDateTime.from(
       c.clock(),
       tz.getLocation(c.data.zone),
@@ -249,30 +251,55 @@ class _TodayPageState extends State<TodayPage> {
               ],
             ),
           ),
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Previous week',
-              onPressed: () => setState(() => selected = shiftDay(day, -7)),
-              icon: const Icon(Icons.chevron_left),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (ctx, constraints) => Row(
-                  children: [
-                    for (var i = -3; i <= 3; i++)
-                      Expanded(child: dateCell(shiftDay(day, i), day)),
-                  ],
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) => dateDrag = 0,
+          onHorizontalDragUpdate: (details) => dateDrag += details.delta.dx,
+          onHorizontalDragEnd: (_) {
+            if (dateDrag.abs() >= 30) {
+              setState(() => selected = shiftDay(day, dateDrag < 0 ? 7 : -7));
+            }
+          },
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Previous week',
+                onPressed: () => setState(() => selected = shiftDay(day, -7)),
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (ctx, constraints) => Row(
+                    children: [
+                      for (var i = -3; i <= 3; i++)
+                        Expanded(child: dateCell(shiftDay(day, i), day)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Next week',
-              onPressed: () => setState(() => selected = shiftDay(day, 7)),
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
+              IconButton(
+                tooltip: 'Next week',
+                onPressed: () => setState(() => selected = shiftDay(day, 7)),
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
         ),
+        if (day == c.today) ...[
+          const SizedBox(height: 12),
+          Text(
+            streak == 0
+                ? 'Complete every habit today to begin your daily streak.'
+                : streak == 1 &&
+                      complete == eligible.length &&
+                      eligible.isNotEmpty
+                ? 'Day 1 complete! Come back tomorrow to start day 2 of your streak.'
+                : complete == eligible.length && eligible.isNotEmpty
+                ? '$streak-day streak! Come back tomorrow to keep it growing.'
+                : 'Day ${streak + 1} of your streak is ready. Complete every habit today to keep it going.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
         const SizedBox(height: 26),
         Container(
           padding: const EdgeInsets.all(28),

@@ -227,6 +227,28 @@ class ProgressReport {
   ].map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
 
+int fullDayStreak(AppData data, String today) {
+  var day = today;
+  var count = 0;
+  final todayRows = data
+      .onDay(today)
+      .where((o) => o.result != 'excused')
+      .toList();
+  if (todayRows.isEmpty || !todayRows.every(data.complete)) {
+    day = shiftDay(today, -1);
+  }
+  final earliest = data.occurrences.isEmpty
+      ? today
+      : (data.occurrences.map((o) => o.day).toList()..sort()).first;
+  while (day.compareTo(earliest) >= 0) {
+    final rows = data.onDay(day).where((o) => o.result != 'excused').toList();
+    if (rows.isEmpty || !rows.every(data.complete)) break;
+    count++;
+    day = shiftDay(day, -1);
+  }
+  return count;
+}
+
 String modeForHabit(String id) => switch (id) {
   'deep_work' => 'deep_work',
   'skill' => 'skill',

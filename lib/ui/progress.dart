@@ -73,6 +73,17 @@ class _ProgressPageState extends State<ProgressPage> {
   @override
   Widget build(BuildContext context) {
     final report = c.report(start, end);
+    final todayReport = c.report(c.today, c.today);
+    final recordedDays =
+        c.data.occurrences
+            .where((o) => o.day.compareTo(c.today) <= 0)
+            .map((o) => o.day)
+            .toList()
+          ..sort();
+    final historyReport = c.report(
+      recordedDays.isEmpty ? c.today : recordedDays.first,
+      c.today,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -204,13 +215,13 @@ class _ProgressPageState extends State<ProgressPage> {
               ),
               metric(
                 'Missed',
-                '${report.missed}',
-                'Past or marked not met',
+                '${historyReport.missed}',
+                'Total missed through today',
                 Icons.highlight_off_outlined,
               ),
               metric(
                 'Pending',
-                '${report.pending}',
+                '${todayReport.pending}',
                 'Still open today',
                 Icons.schedule_outlined,
               ),
