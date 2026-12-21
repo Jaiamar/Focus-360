@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -22,6 +23,7 @@ class _TodayPageState extends State<TodayPage> {
   double dateDrag = 0;
   AppController get c => widget.c;
   Future<void> toggle(Occurrence o) async {
+    final markingComplete = !c.data.complete(o);
     final ok = await perform(
       context,
       () => c.log(
@@ -33,6 +35,25 @@ class _TodayPageState extends State<TodayPage> {
       ),
     );
     if (ok && mounted) {
+      if (markingComplete) {
+        await HapticFeedback.lightImpact();
+        final remaining = c.data
+            .onDay(c.today)
+            .where(
+              (item) => item.result != 'excused' && !c.data.complete(item),
+            );
+        if (o.day == c.today && remaining.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                '🎉 Every habit complete today! Your streak is growing.',
+              ),
+              duration: Duration(seconds: 3),
+            ),
+          );
+          return;
+        }
+      }
       showBriefFeedback(context, '${o.habit.name} updated');
     }
   }
@@ -230,6 +251,13 @@ class _TodayPageState extends State<TodayPage> {
             },
             icon: const Icon(Icons.calendar_month_outlined, size: 18),
             label: const Text('Choose date'),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text(
+            '$complete of ${eligible.length} complete${future ? ' · planned day' : ''}',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
         if (day != c.today)
@@ -477,10 +505,11 @@ class _TodayPageState extends State<TodayPage> {
         ? '${clockText(o.value!)} · ${o.habit.goal}'
         : o.habit.goal;
     return Column(
+      key: ValueKey(o.id),
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          minVerticalPadding: 12,
+          minVerticalPadding: 16,
           leading: Container(
             width: 42,
             height: 42,
@@ -511,19 +540,27 @@ class _TodayPageState extends State<TodayPage> {
             style: const TextStyle(fontSize: 12),
           ),
           trailing: IconButton(
+            constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
             tooltip: done
                 ? 'Uncheck ${o.habit.name}'
                 : 'Complete ${o.habit.name}',
             onPressed: future || c.busy ? null : () => toggle(o),
-            icon: Icon(
-              done
-                  ? Icons.check_circle_rounded
-                  : o.result == 'excused'
-                  ? Icons.remove_circle_outline
-                  : Icons.radio_button_unchecked,
-              color: done
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: Icon(
+                done
+                    ? Icons.check_circle_rounded
+                    : o.result == 'excused'
+                    ? Icons.remove_circle_outline
+                    : Icons.radio_button_unchecked,
+                key: ValueKey(done ? 'done' : o.result),
+                color: done
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 30,
+              ),
             ),
           ),
           onTap: future ? null : () => editLog(context, c, o),

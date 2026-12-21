@@ -14,6 +14,29 @@ class ProgressPage extends StatefulWidget {
   State<ProgressPage> createState() => _ProgressPageState();
 }
 
+class _LegendDot extends StatelessWidget {
+  const _LegendDot(this.label, this.color);
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 14,
+        height: 14,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(4),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ],
+  );
+}
+
 class _ProgressPageState extends State<ProgressPage> {
   late String start, end;
   String preset = '7 days';
@@ -218,12 +241,16 @@ class _ProgressPageState extends State<ProgressPage> {
                 '${historyReport.missed}',
                 'Total missed through today',
                 Icons.highlight_off_outlined,
+                onTap: () =>
+                    showStatusItems('Missed habits', historyReport, 'Missed'),
               ),
               metric(
                 'Pending',
                 '${todayReport.pending}',
                 'Still open today',
                 Icons.schedule_outlined,
+                onTap: () =>
+                    showStatusItems('Pending today', todayReport, 'Pending'),
               ),
               metric(
                 'Excused',
@@ -260,6 +287,16 @@ class _ProgressPageState extends State<ProgressPage> {
             children: [
               const SectionTitle('Daily momentum'),
               ContributionCalendar(c: c, initialDay: c.today),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: const [
+                  _LegendDot('No completions', Color(0xFFE8EFEB)),
+                  _LegendDot('Some completed', Color(0xFFB9E9C7)),
+                  _LegendDot('All completed', Color(0xFF176C43)),
+                ],
+              ),
             ],
           ),
         ),
@@ -428,22 +465,65 @@ class _ProgressPageState extends State<ProgressPage> {
     );
   }
 
-  Widget metric(String title, String value, String caption, IconData icon) =>
-      Panel(
-        padding: 20,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 18),
-            Text(title, style: const TextStyle(fontSize: 12)),
-            const SizedBox(height: 6),
-            Text(value, style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 8),
-            Text(caption, style: const TextStyle(fontSize: 11)),
-          ],
-        ),
+  Future<void> showStatusItems(
+    String title,
+    ProgressReport report,
+    String status,
+  ) => showDialog<void>(
+    context: context,
+    builder: (context) {
+      final items = report.items
+          .where((o) => report.statusFor(o) == status)
+          .toList();
+      return EditorDialog(
+        title: title,
+        child: items.isEmpty
+            ? Text('No ${status.toLowerCase()} habits.')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final o in items)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(o.habit.name),
+                      subtitle: Text(prettyDate(o.day, year: true)),
+                    ),
+                ],
+              ),
       );
+    },
+  );
+
+  Widget metric(
+    String title,
+    String value,
+    String caption,
+    IconData icon, {
+    VoidCallback? onTap,
+  }) => InkWell(
+    borderRadius: BorderRadius.circular(22),
+    onTap: onTap,
+    child: Panel(
+      padding: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 18),
+          Text(title, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 6),
+          Text(value, style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          Text(caption, style: const TextStyle(fontSize: 11)),
+          if (onTap != null)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Tap to view habits', style: TextStyle(fontSize: 11)),
+            ),
+        ],
+      ),
+    ),
+  );
   Widget dayDetails(ProgressReport report, String day) {
     final summary = report.dayProgress(day);
     final rows = report.items.where((o) => o.day == day);
