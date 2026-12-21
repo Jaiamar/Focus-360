@@ -3,38 +3,26 @@ import 'dart:io';
 import 'dart:math';
 import 'package:image/image.dart' as img;
 
-double segment(double x, double y, double ax, double ay, double bx, double by) {
-  final t =
-      (((x - ax) * (bx - ax) + (y - ay) * (by - ay)) /
-              ((bx - ax) * (bx - ax) + (by - ay) * (by - ay)))
-          .clamp(0, 1);
-  return sqrt(pow(x - ax - t * (bx - ax), 2) + pow(y - ay - t * (by - ay), 2));
-}
-
+// The supplied artwork is the single source for every launcher size.
+final source = img.decodeJpg(
+  File('assets/branding/focus360-logo.jpeg').readAsBytesSync(),
+);
 img.Image icon(int size) {
-  final image = img.Image(width: size, height: size);
-  for (var y = 0; y < size; y++) {
-    for (var x = 0; x < size; x++) {
-      final dx = x / size, dy = y / size;
-      final radius = sqrt(pow(dx - .5, 2) + pow(dy - .5, 2));
-      final ring = (radius - .30).abs() < .027;
-      final check =
-          min(
-            segment(dx, dy, .36, .50, .46, .60),
-            segment(dx, dy, .46, .60, .65, .38),
-          ) <
-          .025;
-      image.setPixelRgba(
-        x,
-        y,
-        ring || check ? 93 : 14,
-        ring || check ? 219 : 19,
-        ring || check ? 174 : 24,
-        255,
-      );
-    }
-  }
-  return image;
+  final artwork = source!;
+  final edge = min(artwork.width, artwork.height);
+  final square = img.copyCrop(
+    artwork,
+    x: (artwork.width - edge) ~/ 2,
+    y: (artwork.height - edge) ~/ 2,
+    width: edge,
+    height: edge,
+  );
+  return img.copyResize(
+    square,
+    width: size,
+    height: size,
+    interpolation: img.Interpolation.average,
+  );
 }
 
 void png(String path, int size) {
@@ -44,6 +32,7 @@ void png(String path, int size) {
 }
 
 void main() {
+  png('android/app/src/main/res/drawable-nodpi/focus360_logo.png', 512);
   for (final entry in {
     'mdpi': 48,
     'hdpi': 72,

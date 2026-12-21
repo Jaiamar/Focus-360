@@ -109,6 +109,7 @@ class MorePage extends StatelessWidget {
             ),
             if (c.data.reflections.isNotEmpty)
               ExpansionTile(
+                key: const PageStorageKey('reflection-history'),
                 leading: const Icon(Icons.history),
                 title: const Text('Reflection history'),
                 children: [
