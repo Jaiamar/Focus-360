@@ -79,6 +79,8 @@ dart run tool/generate_brand_assets.dart
 
 ## Privacy and release limits
 
+Read the [FOCUS 360 Privacy Policy](https://github.com/Jaiamar/Focus-360/blob/main/PRIVACY_POLICY.md). This public page is also linked from More → Privacy policy in the app.
+
 The core routine remains local and works offline. Google sign-in and manual Google Drive sync are optional. A Drive copy and full JSON backup include private journal content and are **not separately encrypted by this app**; progress reports exclude private notes. Reset clears local data but does not delete a Drive copy or exported files. Android Usage Access and notifications are optional, and usage totals stay on the device.
 
 The older downloadable APK was debug-key signed for direct distribution. Play signing, store acceptance, accessibility and force-stop/reboot notification behavior require further validation. Existing debug-signed installations cannot be updated in place by a Play-signed build; export a full backup before moving to the Play version. Android is the primary tested target; other native platform integrations have not received the same device testing. See [Technical Architecture and Implementation](TECHNICAL_DOCUMENTATION.md#8-security-privacy-and-release-limits) for details.

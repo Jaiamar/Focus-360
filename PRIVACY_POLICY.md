@@ -1,6 +1,6 @@
 # FOCUS 360 Privacy Policy
 
-**Effective date: 21 December 2026**
+**Effective date: 26 December 2026**
 
 FOCUS 360 is a routine and habit tracking app. This policy explains what the app stores and how its optional Google and Android features work.
 
@@ -30,7 +30,7 @@ FOCUS 360 does not sell personal data or operate its own analytics or advertisin
 
 ## Retention and deletion
 
-Your records remain on the device until you reset or uninstall the app. Reset deletes local app records and cancels reminders; it does not delete Drive copies or exported files. Delete a Drive copy through your Google Account. You can revoke Google access in your Google Account security settings. Google may retain data as described by its own policies.
+Your records remain on the device until you reset or uninstall the app. Reset deletes local app records and cancels reminders; it does not delete Drive copies or exported files. You can remove the app's Drive data through your Google Account. Signing out of the app does not delete its Firebase Authentication account record. To request deletion of that account record and the app's Drive copy, follow the [account deletion instructions](ACCOUNT_DELETION.md). You can also revoke Google access in your Google Account security settings. Google may retain data as described by its own policies.
 
 ## Children's privacy and policy changes
 
@@ -38,4 +38,4 @@ FOCUS 360 is not designed to collect personal information from children. This po
 
 ## Contact
 
-For privacy questions, contact the FOCUS 360 developer through the [project's GitHub repository](https://github.com/Jaiamar/Focus-360).
+For privacy questions, contact the FOCUS 360 developer at [jaiamarifs@gmail.com](mailto:jaiamarifs@gmail.com).

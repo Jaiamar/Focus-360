@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../app/controller.dart';
 import '../data/backup.dart';
 import '../domain/models.dart';
@@ -148,10 +149,27 @@ class MorePage extends StatelessWidget {
                       'Your habits, progress, focus sessions, reading records and reflections are stored on this device. Google sign-in is optional and is used to authorize Google Drive sync. Sync is manual and stores a copy, including private journal text, in your Google Drive app data folder. FOCUS 360 does not separately encrypt that copy.\n\n'
                       'If you enable distraction tracking, Android Usage Access lets FOCUS 360 read usage duration for apps you select. It is processed on this device and is not uploaded. Habit and usage alerts are local notifications.\n\n'
                       'Reset removes local records but does not remove Drive copies or exported backups. You can revoke Usage Access in Android settings and remove Drive data in your Google Account. Google processes sign-in and Drive requests under its own privacy terms.\n\n'
-                      'For the complete policy and contact information, see PRIVACY_POLICY.md in the FOCUS 360 project: github.com/Jaiamar/Focus-360',
+                      'The complete policy is available at the link below.',
                     ),
                   ),
                   actions: [
+                    TextButton(
+                      onPressed: () async {
+                        final opened = await launchUrl(
+                          Uri.parse(
+                            'https://github.com/Jaiamar/Focus-360/blob/main/PRIVACY_POLICY.md',
+                          ),
+                          mode: LaunchMode.externalApplication,
+                        );
+                        if (!opened && context.mounted) {
+                          showBriefFeedback(
+                            context,
+                            'Could not open the policy. Please try again.',
+                          );
+                        }
+                      },
+                      child: const Text('Read full policy'),
+                    ),
                     TextButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Close'),
