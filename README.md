@@ -33,11 +33,12 @@ Developed with Flutter 3.38.4 / Dart 3.10.3. Keep `pubspec.lock`: newer dependen
 flutter pub get
 flutter run
 flutter build apk --release
+flutter build appbundle --release
 ```
 
 To build Google sign-in, download `google-services.json` for your Android app from Firebase and place it in `android/app/`. This project-specific config is kept out of the Git repository. Restrict its Firebase API key to Firebase-related APIs in Google Cloud Console → APIs & Services → Credentials.
 
-APK: `build/app/outputs/flutter-apk/app-release.apk`. This is a **development distribution signed with the local debug key**, including the optimized release-mode APK. The internal application ID and database filename still use `focus30` so installing this update keeps existing data. Configure a permanent package ID and secure release signing before Play Store distribution. No Play Store upload has been performed.
+Release builds use the upload keystore and `key.properties` in `%USERPROFILE%\Documents\Focus360 Play Signing`. Keep both files private and backed up; they are not committed to Git. The Play bundle is `build/app/outputs/bundle/release/app-release.aab`. The internal application ID remains `dev.focus30.focus30`. Register the Play app-signing certificate fingerprints in Firebase before testing Google sign-in and Drive sync from a Play-installed build. No Play Store upload has been performed.
 
 ```powershell
 flutter build web --no-web-resources-cdn
@@ -80,4 +81,4 @@ dart run tool/generate_brand_assets.dart
 
 The core routine remains local and works offline. Google sign-in and manual Google Drive sync are optional. A Drive copy and full JSON backup include private journal content and are **not separately encrypted by this app**; progress reports exclude private notes. Reset clears local data but does not delete a Drive copy or exported files. Android Usage Access and notifications are optional, and usage totals stay on the device.
 
-The downloadable APK is debug-key signed for direct distribution. Permanent release signing, store acceptance, accessibility and force-stop/reboot notification behavior require further validation. Android is the primary tested target; other native platform integrations have not received the same device testing. See [Technical Architecture and Implementation](TECHNICAL_DOCUMENTATION.md#8-security-privacy-and-release-limits) for details.
+The older downloadable APK was debug-key signed for direct distribution. Play signing, store acceptance, accessibility and force-stop/reboot notification behavior require further validation. Existing debug-signed installations cannot be updated in place by a Play-signed build; export a full backup before moving to the Play version. Android is the primary tested target; other native platform integrations have not received the same device testing. See [Technical Architecture and Implementation](TECHNICAL_DOCUMENTATION.md#8-security-privacy-and-release-limits) for details.

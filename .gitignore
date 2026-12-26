@@ -37,6 +37,9 @@ migrate_working_dir/
 /android/.kotlin/
 /android/build/
 /android/app/google-services.json
+/android/key.properties
+*.jks
+*.keystore
 
 # Symbolication related
 app.*.symbols
