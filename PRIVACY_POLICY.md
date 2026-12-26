@@ -30,7 +30,7 @@ FOCUS 360 does not sell personal data or operate its own analytics or advertisin
 
 ## Retention and deletion
 
-Your records remain on the device until you reset or uninstall the app. Reset deletes local app records and cancels reminders; it does not delete Drive copies or exported files. You can remove the app's Drive data through your Google Account. Signing out of the app does not delete its Firebase Authentication account record. To request deletion of that account record and the app's Drive copy, follow the [account deletion instructions](ACCOUNT_DELETION.md). You can also revoke Google access in your Google Account security settings. Google may retain data as described by its own policies.
+Your records remain on the device until you reset or uninstall the app. Reset deletes local app records and cancels reminders; it does not delete Drive copies or exported files. You can remove the app's Drive data through Google Drive settings. Signing out of the app does not delete its Firebase Authentication account record. To request deletion of that account record and learn how to remove the separate Drive copy, follow the [account deletion instructions](ACCOUNT_DELETION.md). You can also revoke Google access in your Google Account security settings. Google may retain data as described by its own policies.
 
 ## Children's privacy and policy changes
 
